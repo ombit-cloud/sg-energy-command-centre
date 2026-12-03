@@ -1,0 +1,15 @@
+# Operating system files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor folders
+.vscode/
+.idea/
+
+# Office lock files
+~$*
+
+# Never commit raw survey responses (they can contain personal details)
+*Responses*.xlsx
+*responses*.csv
