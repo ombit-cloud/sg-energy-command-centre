@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S&amp;G Energy Command Centre</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE a funded energy-tech product: calm, exact, confident; numbers first
+   IDEA a utility control room for one housing society: grid in, power split between building and chargers
+   PICTURE the live power-flow diagram and the load trace, both driven by one night clock
+   COLOUR midnight navy ground, glass panels, electric blue for EV energy, cyan for supply, amber near limit, red overload, green full
+   TYPE Inter Tight 800/700 for headlines and readouts, Inter for text
+   LAYOUT laptop: sticky controls left, command centre right; phone: clock, KPIs, flow, chart, garage, then controls */
+:root{color-scheme:dark;--bg:#060a14;--bg2:#0a1122;--panel:rgba(16,24,44,.78);--solid:#0f1830;--line:rgba(130,160,255,.16);--ink:#e9eefb;--mute:#93a0bf;--blue:#3d7bff;--cyan:#22d3ee;--violet:#8b7bff;--ok:#34d399;--amber:#fbbf24;--red:#fb4d6d;--bld:#4b5878}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:auto}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{background:radial-gradient(1200px 600px at 80% -10%,rgba(61,123,255,.18),transparent 60%),radial-gradient(900px 500px at -10% 30%,rgba(139,123,255,.10),transparent 60%),var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num,.brand b{font-family:"Inter Tight",Inter,sans-serif;letter-spacing:-.02em;line-height:1.05;margin:0}
+h2{font-size:clamp(24px,3vw,34px);margin-bottom:8px;text-wrap:balance}
+h3{font-size:18px}
+a{color:var(--cyan)}
+.wrap{max-width:1280px;margin:0 auto}
+.band{padding:clamp(28px,4vw,56px) max(4vw,16px)}
+.sub{color:var(--mute);margin:6px 0 0;max-width:68ch}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;backdrop-filter:blur(10px)}
+.note{font-size:14px;color:var(--mute)}
+.tag{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.03);white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 4px rgba(52,211,153,.15)}
+/* nav */
+.top{position:sticky;top:0;z-index:30;background:rgba(6,10,20,.82);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:10px max(4vw,16px)}
+.top .wrap{display:flex;align-items:center;gap:10px 22px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none}
+.brand b{font-size:20px;font-weight:800}
+.brand small{display:block;font-size:12px;color:var(--mute)}
+nav{display:flex;gap:4px;flex-wrap:wrap;margin-left:auto}
+nav a{color:var(--mute);text-decoration:none;font-size:14px;padding:7px 10px;border-radius:8px}
+nav a:hover{color:var(--ink);background:rgba(255,255,255,.05)}
+nav a.act{color:var(--ink);background:rgba(61,123,255,.18)}
+@media(max-width:1000px){nav{width:100%;margin:0;overflow-x:auto;flex-wrap:nowrap}nav a{flex:none}}
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:28px;align-items:center}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}}
+.hero h1{font-size:clamp(40px,6vw,72px);font-weight:800;background:linear-gradient(90deg,#fff 30%,#9fc0ff 70%,#7fe8f7);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .lead{font-size:clamp(17px,1.6vw,20px);color:#c4cee8;margin:14px 0 22px}
+.cta{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.btn{font:inherit;font-size:15px;font-weight:600;color:var(--ink);min-height:44px;padding:9px 16px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.04);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px;transition:transform .12s,background .15s,border-color .15s}
+.btn:hover{border-color:rgba(159,192,255,.5);background:rgba(255,255,255,.07)}
+.btn:active{transform:scale(.97)}
+.btn:focus-visible,input:focus-visible,select:focus-visible,.bay:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+.btn.pri{background:linear-gradient(135deg,var(--blue),#5a5cff);border-color:transparent;color:#fff;box-shadow:0 8px 30px rgba(61,123,255,.35)}
+.btn.on{background:rgba(61,123,255,.22);border-color:rgba(61,123,255,.6)}
+.hstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:26px}
+.hstats div{border-left:2px solid rgba(61,123,255,.5);padding:2px 0 2px 12px}
+.hstats .num{font-size:clamp(24px,2.6vw,32px);font-weight:800}
+.hstats span{font-size:13px;color:var(--mute)}
+.scene{width:100%;height:auto;display:block}
+.flowln{fill:none;stroke-linecap:round;stroke-dasharray:3 16;animation:dash 1s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-19}}
+/* command centre */
+.cc{display:grid;grid-template-columns:minmax(0,330px) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:980px){.cc{grid-template-columns:minmax(0,1fr)}.ctl{order:2}}
+.ctl{position:sticky;top:76px;max-height:calc(100vh - 92px);overflow:auto}
+@media(max-width:980px){.ctl{position:static;max-height:none}}
+.chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0 12px}
+.chips .btn{font-size:13px;min-height:40px;padding:6px 10px;justify-content:center;text-align:center}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.tabs button{font:inherit;font-size:13px;color:var(--mute);background:transparent;border:0;min-height:40px;cursor:pointer}
+.tabs button+button{border-left:1px solid var(--line)}
+.tabs button.on{background:rgba(61,123,255,.2);color:var(--ink)}
+.field{padding:11px 0;border-bottom:1px solid var(--line)}
+.field:last-child{border-bottom:0}
+.fh{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.fh label{font-weight:600;font-size:14px;display:flex;gap:6px;align-items:center}
+.fh output{font-family:"Inter Tight",sans-serif;font-weight:700;font-size:17px;white-space:nowrap;color:#cfe0ff}
+.tip{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;border:1px solid var(--line);font-size:11px;color:var(--mute);cursor:help;position:relative}
+.tip:hover::after,.tip:focus::after{content:attr(data-t);position:absolute;left:0;top:24px;width:230px;padding:8px 10px;border-radius:8px;background:#111a33;border:1px solid var(--line);color:var(--ink);font:400 13px/1.4 Inter,sans-serif;z-index:5}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;background:transparent;margin:4px 0 0}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--blue) var(--f,50%),rgba(255,255,255,.12) var(--f,50%))}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:rgba(255,255,255,.12)}
+input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--blue)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:#fff;border:4px solid var(--blue);margin-top:-7px;box-shadow:0 0 0 4px rgba(61,123,255,.2)}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#fff;border:4px solid var(--blue)}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.seg .btn{flex:1 1 0;justify-content:center;font-size:14px;min-height:40px;padding:6px 10px}
+/* control strip */
+.strip{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center}
+@media(max-width:700px){.strip{grid-template-columns:auto minmax(0,1fr)}.strip .sw{grid-column:1/-1}}
+#pbtn{width:52px;height:52px;border-radius:50%;padding:0;justify-content:center;background:linear-gradient(135deg,var(--blue),#5a5cff);border:0;color:#fff;box-shadow:0 6px 24px rgba(61,123,255,.4)}
+.clock{display:flex;flex-direction:column;gap:2px}
+.clock .num{font-size:26px;font-weight:800}
+.sw{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:flex-end}
+.tg{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer;user-select:none;min-height:44px}
+.tg input{position:absolute;opacity:0;width:1px;height:1px}
+.tg i{width:42px;height:24px;border-radius:12px;background:rgba(255,255,255,.14);position:relative;transition:background .2s;flex:none}
+.tg i::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .2s}
+.tg input:checked+i{background:var(--blue)}
+.tg.warn input:checked+i{background:var(--amber)}
+.tg input:checked+i::after{transform:translateX(18px)}
+.tg input:focus-visible+i{outline:3px solid var(--cyan);outline-offset:2px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
+@media(max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;transition:border-color .2s,transform .15s}
+.kpi:hover{border-color:rgba(159,192,255,.4);transform:translateY(-1px)}
+.kpi .k{font-size:13px;color:var(--mute)}
+.kpi .num{font-size:clamp(22px,2.2vw,28px);font-weight:800;margin:4px 0 2px;white-space:nowrap}
+.kpi .s{font-size:12.5px;color:var(--mute)}
+.c-ok{color:var(--ok)}.c-amber{color:var(--amber)}.c-red{color:var(--red)}.c-blue{color:#8fb3ff}
+/* flow */
+.flowbox{position:relative}
+.flowsvg{width:100%;height:auto;display:block}
+.flowscroll{overflow-x:auto}
+@media(max-width:700px){.flowsvg{min-width:820px}}
+.flowsvg text{font:13px Inter,sans-serif;fill:var(--mute)}
+.flowsvg .big{font:800 22px "Inter Tight",sans-serif;fill:var(--ink)}
+.flowsvg .lbl{font:600 14px Inter,sans-serif;fill:var(--ink)}
+.state.safe{color:var(--ok)}.state.amber{color:var(--amber);border-color:rgba(251,191,36,.5)}.state.red{color:#fff;background:var(--red);border-color:var(--red)}
+.state.red{animation:blink 1s steps(2,start) infinite}
+@keyframes blink{50%{opacity:.55}}
+/* chart */
+.chead{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:10px}
+.chead .seg{margin:0}
+.chead .seg .btn{flex:0 0 auto;font-size:13px;min-height:38px}
+.fig{position:relative;height:clamp(250px,30vw,330px);touch-action:none;cursor:ew-resize}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{font:12.5px Inter,sans-serif;fill:var(--mute)}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute);margin-top:8px}
+.key i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:6px;vertical-align:middle}
+input#tsl{margin:0}
+/* garage */
+.gar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,320px);gap:16px;align-items:start}
+@media(max-width:980px){.gar{grid-template-columns:minmax(0,1fr)}}
+.deck{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}
+.bay{font:inherit;color:var(--ink);text-align:left;border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:rgba(255,255,255,.03);cursor:pointer;position:relative;transition:border-color .15s,transform .12s}
+.bay:hover{transform:translateY(-1px);border-color:rgba(159,192,255,.45)}
+.bay svg{width:100%;height:28px;display:block;color:#5d6b8c}
+.bay .bat{height:6px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden;margin:6px 0 4px}
+.bay .bat i{display:block;height:100%;background:#5d6b8c}
+.bay .l{font-size:12.5px;display:flex;justify-content:space-between;gap:4px;white-space:nowrap}
+.bay .l span{color:var(--mute)}
+.bay.away{opacity:.45;border-style:dashed}
+.bay.chg{border-color:rgba(61,123,255,.75);background:rgba(61,123,255,.1)}
+.bay.chg svg{color:#7ea6ff}.bay.chg .bat i{background:linear-gradient(90deg,var(--blue),var(--cyan));animation:pulse 1.3s ease-in-out infinite}
+.bay.full svg{color:var(--ok)}.bay.full .bat i{background:var(--ok)}
+.bay.gone{opacity:.5}
+.bay.sel{outline:2px solid var(--cyan);outline-offset:1px}
+.bay .pr{position:absolute;top:6px;right:8px;font-size:11px;font-weight:700;color:var(--amber)}
+@keyframes pulse{50%{opacity:.6}}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.det dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;margin:10px 0 14px;font-size:14px}
+.det dt{color:var(--mute)}.det dd{margin:0;text-align:right;font-weight:600}
+.det .acts{display:grid;gap:8px}
+.det .acts .btn{justify-content:center;font-size:14px}
+.ring{width:92px;height:92px;flex:none}
+/* insights, finance, forecast */
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media(max-width:900px){.grid2,.grid3{grid-template-columns:minmax(0,1fr)}}
+.ins{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.ins li{display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;align-items:start;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.025)}
+.ins li b{display:block;font-family:"Inter Tight",sans-serif;font-size:16px;margin-bottom:2px}
+.ins .ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-weight:800}
+.ins .i-ok .ic{background:rgba(52,211,153,.15);color:var(--ok)}
+.ins .i-warn .ic{background:rgba(251,191,36,.15);color:var(--amber)}
+.ins .i-bad .ic{background:rgba(251,77,109,.15);color:var(--red)}
+.ins .i-info .ic{background:rgba(61,123,255,.18);color:#8fb3ff}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--mute);font-size:13px}
+.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fbars .r{display:grid;grid-template-columns:150px minmax(0,1fr) 92px;gap:10px;align-items:center;margin:10px 0}
+.fbars .tr{height:14px;border-radius:7px;background:rgba(255,255,255,.06);overflow:hidden}
+.fbars .tr i{display:block;height:100%;border-radius:7px}
+.fcards .kpi .num{font-size:24px}
+.fc{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:18px}
+@media(max-width:900px){.fc{grid-template-columns:minmax(0,1fr)}}
+.figF{position:relative;height:280px}.figF>svg{position:absolute;inset:0;width:100%;height:100%}
+.figF text{font:12.5px Inter,sans-serif;fill:var(--mute)}
+.what{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+@media(max-width:700px){.what{grid-template-columns:minmax(0,1fr)}}
+.bars .b{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;margin:12px 0 2px}
+.bars .track{grid-column:1/-1;height:10px;background:rgba(255,255,255,.06);border-radius:5px;display:flex;overflow:hidden}
+.bars .track span{display:block;height:100%}
+.bars .n{font-weight:700}
+.flow4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:26px}
+.step{position:relative;border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--panel)}
+.step b{display:block;font-family:"Inter Tight",sans-serif;font-size:18px;margin-bottom:4px}
+.step:not(:last-child)::after{content:"";position:absolute;right:-20px;top:50%;width:12px;height:12px;border-top:3px solid var(--blue);border-right:3px solid var(--blue);transform:translateY(-50%) rotate(45deg)}
+@media(max-width:900px){.flow4{grid-template-columns:minmax(0,1fr);gap:22px}.step:not(:last-child)::after{right:auto;left:50%;top:auto;bottom:-18px;transform:translateX(-50%) rotate(135deg)}}
+details{margin-top:12px}summary{cursor:pointer;font-weight:600;min-height:32px}
+.find{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px}
+@media(max-width:900px){.find{grid-template-columns:minmax(0,1fr)}}
+.frow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:12px 0}
+.frow label{display:block;font-weight:600;font-size:14px;margin-bottom:4px}
+.frow input,.frow select{width:100%;min-height:44px;font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg2);color:var(--ink)}
+.qk{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.qk a{display:inline-flex;align-items:center;min-height:40px;padding:6px 12px;border:1px solid var(--line);border-radius:10px;color:var(--ink);text-decoration:none;font-size:14px}
+.qk a:hover{border-color:rgba(159,192,255,.5)}
+.fp{display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px}
+.fp img{width:120px;border-radius:10px;display:block}
+/* modal + toasts */
+.modal{position:fixed;inset:0;z-index:50;background:rgba(3,6,14,.72);backdrop-filter:blur(6px);display:none;align-items:flex-start;justify-content:center;padding:4vh 16px;overflow:auto}
+.modal.open{display:flex;animation:fade .2s ease}
+@keyframes fade{from{opacity:0}}
+.sheet{width:min(860px,100%);background:#fff;color:#111827;border-radius:14px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.sheet .hd{background:#0b1430;color:#fff;padding:22px 26px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
+.sheet .bd{padding:22px 26px}
+.sheet h4{font:700 17px "Inter Tight",sans-serif;margin:18px 0 8px;color:#0b1430}
+.sheet table{font-size:14px}.sheet th,.sheet td{border-bottom:1px solid #e5e7eb;color:#111827}.sheet th{color:#4b5563}
+.sheet .ft{padding:14px 26px;background:#f3f4f6;display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;position:sticky;bottom:0}
+.sheet .ft .btn{color:#111827;border-color:#d1d5db;background:#fff}
+.sheet .ft .btn.pri{color:#fff;background:linear-gradient(135deg,var(--blue),#5a5cff)}
+.sheet ul{margin:6px 0 0;padding-left:20px}
+.toasts{position:fixed;right:16px;bottom:16px;z-index:60;display:grid;gap:8px;max-width:min(360px,calc(100vw - 32px))}
+.toast{background:#121c38;border:1px solid var(--line);border-left:3px solid var(--cyan);border-radius:10px;padding:10px 14px;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.4);animation:fade .2s ease}
+#totop{position:fixed;left:16px;bottom:16px;z-index:40;width:44px;height:44px;border-radius:50%;padding:0;justify-content:center;display:none;background:var(--solid)}
+footer{border-top:1px solid var(--line)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-between;align-items:center}
+footer p{margin:0;font-size:14px;color:var(--mute)}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.flowln,.bay.chg .bat i,.state.red,.modal.open,.toast{animation:none!important}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:7px 5px}.fbars .r{grid-template-columns:110px minmax(0,1fr) 80px}.hstats{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+
+/* ---- Get started (early-stage services) ---- */
+nav a.navcta{color:#fff;background:linear-gradient(135deg,var(--blue),#5a5cff);font-weight:600}
+.svc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:18px}
+@media(max-width:900px){.svc{grid-template-columns:minmax(0,1fr)}}
+.svc .panel{display:flex;flex-direction:column;gap:10px;position:relative}
+.svc .panel.pick{border-color:var(--cyan);box-shadow:0 0 0 1px var(--cyan) inset}
+.svc .price{font:800 26px "Inter Tight",sans-serif;color:var(--ink)}
+.svc .price small{font:500 14px Inter,sans-serif;color:var(--mute)}
+.svc ul{margin:0;padding-left:18px;color:var(--mute);font-size:14px;display:grid;gap:4px}
+.svc .btn{margin-top:auto;justify-content:center}
+.svc .tag{align-self:flex-start}
+.tag.soon{color:var(--amber);border-color:rgba(251,191,36,.45)}
+.tag.free{color:var(--ok);border-color:rgba(52,211,153,.45)}
+.steps3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0 0;padding:0;list-style:none;counter-reset:st}
+@media(max-width:700px){.steps3{grid-template-columns:minmax(0,1fr)}}
+.steps3 li{counter-increment:st;display:flex;gap:10px;align-items:flex-start;font-size:14px;color:var(--mute)}
+.steps3 li::before{content:counter(st);flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:rgba(61,123,255,.18);color:#bcd0ff;font-weight:700}
+.steps3 b{color:var(--ink);display:block}
+.reqgrid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;margin-top:18px}
+@media(max-width:900px){.reqgrid{grid-template-columns:minmax(0,1fr)}}
+.frow.one{grid-template-columns:minmax(0,1fr)}
+.frow textarea{width:100%;min-height:84px;font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg2);color:var(--ink);resize:vertical}
+.frow textarea:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+.radios{display:flex;flex-wrap:wrap;gap:8px}
+.radios label{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 12px;border:1px solid var(--line);border-radius:10px;font-size:14px;font-weight:500;cursor:pointer;margin:0}
+.radios input{accent-color:var(--blue);width:18px;height:18px}
+.radios label:has(input:checked){border-color:var(--blue);background:rgba(61,123,255,.14)}
+fieldset.frow{border:0;padding:0;min-width:0}
+fieldset.frow legend{font-weight:600;font-size:14px;margin-bottom:6px;padding:0}
+.chk{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:var(--mute);margin:10px 0}
+.chk input{accent-color:var(--blue);width:18px;height:18px;margin-top:2px;flex:none}
+.req .err{color:var(--red);font-size:14px;margin:8px 0 0;min-height:1em}
+.req [aria-invalid=true]{border-color:var(--red)!important}
+.preview{white-space:pre-wrap;font:13.5px/1.55 ui-monospace,Consolas,monospace;color:#cfd8ee;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0 0;max-height:360px;overflow:auto}
+.sendrow{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+#start,#reqf{scroll-margin-top:84px}
+@media(max-width:560px){.req .frow{grid-template-columns:minmax(0,1fr)}}
+.btn.wa{background:#1fa855;border-color:transparent;color:#fff}
+.btn.wa:hover{background:#17924a}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="car" viewBox="0 0 120 40"><path d="M14 30c-6 0-8-3-8-8v-3c0-3 2-5 5-6l14-4 12-7c3-1 6-2 10-2h28c4 0 7 1 10 3l10 8 10 2c3 1 5 3 5 6v3c0 5-2 8-8 8z" fill="currentColor"/><path d="M40 10l9-6h16v8H38zM70 4h12c3 0 5 1 7 3l5 5H70z" fill="#0b1226" opacity=".7"/><circle cx="30" cy="31" r="7" fill="#05080f"/><circle cx="92" cy="31" r="7" fill="#05080f"/><circle cx="30" cy="31" r="3" fill="#8a96b5"/><circle cx="92" cy="31" r="3" fill="#8a96b5"/></symbol>
+ <symbol id="scooter" viewBox="0 0 120 40"><path d="M40 28h34c4 0 6-3 7-6l3-10h8l2-6h-8" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M34 18h26l-4 10H28c0-6 2-10 6-10z" fill="currentColor"/><circle cx="34" cy="31" r="7" fill="#05080f"/><circle cx="88" cy="31" r="7" fill="#05080f"/></symbol>
+ <symbol id="logo" viewBox="0 0 40 40"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3d7bff"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs><rect width="40" height="40" rx="11" fill="url(#lg)"/><path d="M22 6 11 22h8l-2 12 12-17h-8z" fill="#fff"/></symbol>
+</svg>
+
+<header class="top">
+ <div class="wrap">
+  <a class="brand" href="#overview"><svg width="36" height="36" aria-hidden="true"><use href="#logo"/></svg><span><b>S&amp;G Labs</b><small>EV energy for housing societies</small></span></a>
+  <nav aria-label="Sections" id="nav">
+   <a href="#overview">Overview</a><a href="#simulator">Live Simulator</a><a href="#analytics">Energy Analytics</a><a href="#intelligence">Smart Intelligence</a><a href="#financials">Financials</a><a href="#forecast">Future Forecast</a><a href="#report">RWA Report</a><a href="#chargers">Chargers</a><a href="#start" class="navcta">Get started</a>
+  </nav>
+ </div>
+</header>
+
+<section class="band" id="overview">
+ <div class="wrap hero">
+  <div>
+   <span class="tag"><span class="dot" id="hdot"></span><span id="hstat">Simulation running</span></span>
+   <h1 style="margin-top:18px">Powering Smarter Communities.</h1>
+   <p class="lead">Intelligent EV charging. Optimised energy. A smarter tomorrow.</p>
+   <div class="cta"><a class="btn pri" href="#simulator">Launch Simulator <span aria-hidden="true">→</span></a><a class="btn" href="#report">Get the RWA report</a><a class="btn" href="#start">Request a free demo</a></div>
+   <div class="hstats">
+    <div><div class="num" id="hs1">0</div><span>EVs plugged in now</span></div>
+    <div><div class="num" id="hs2">0 kW</div><span>spare capacity now</span></div>
+    <div><div class="num" id="hs3">0%</div><span>peak load cut by S&amp;G</span></div>
+   </div>
+  </div>
+  <svg class="scene" viewBox="0 0 600 400" role="img" aria-label="Power flowing from the grid to a housing society and its EV chargers">
+   <defs>
+    <radialGradient id="glow" cx="50%" cy="60%" r="60%"><stop offset="0" stop-color="#3d7bff" stop-opacity=".35"/><stop offset="1" stop-color="#3d7bff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="twr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e2c55"/><stop offset="1" stop-color="#121b36"/></linearGradient>
+    <linearGradient id="twrL" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2a3b70"/><stop offset="1" stop-color="#1a2650"/></linearGradient>
+    <pattern id="win" width="22" height="24" patternUnits="userSpaceOnUse"><rect x="5" y="6" width="11" height="12" rx="2" fill="#ffd27a" opacity=".55"/></pattern>
+   </defs>
+   <ellipse cx="320" cy="300" rx="300" ry="140" fill="url(#glow)"/>
+   <path d="M0 338 H600" stroke="rgba(130,160,255,.25)"/>
+   <g transform="translate(40 120)"><path d="M30 0 L0 218 M30 0 L60 218 M8 60 H52 M14 110 H46 M4 160 H56 M30 0 V218" stroke="#4b5c8f" stroke-width="3" fill="none"/><path d="M-6 60 H66" stroke="#4b5c8f" stroke-width="3"/></g>
+   <g transform="translate(250 70)"><path d="M0 268 V20 L90 0 V268z" fill="url(#twrL)"/><path d="M90 0 L170 20 V268 H90z" fill="url(#twr)"/><rect x="98" y="34" width="66" height="226" fill="url(#win)"/><rect x="8" y="34" width="76" height="226" fill="url(#win)" opacity=".6"/></g>
+   <g transform="translate(160 262)"><rect width="56" height="76" rx="6" fill="#1b2750" stroke="#3a4f8f"/><path d="M18 22 l10 -14 v12 h8 l-10 16 v-12 z" fill="#fbbf24"/><rect x="8" y="48" width="40" height="6" rx="3" fill="#2f4280"/></g>
+   <g transform="translate(470 220)"><rect width="46" height="118" rx="10" fill="#e9eefb"/><rect x="8" y="14" width="30" height="24" rx="4" fill="#0b1430"/><rect x="12" y="20" width="22" height="4" rx="2" fill="#22d3ee"/><rect x="12" y="28" width="14" height="4" rx="2" fill="#34d399"/><circle cx="23" cy="58" r="6" fill="#3d7bff"/><path d="M46 70 C70 70 72 104 60 118" stroke="#9fb4e6" stroke-width="5" fill="none" stroke-linecap="round"/></g>
+   <g transform="translate(400 286) scale(1.2)" color="#3d7bff"><use href="#car" width="120" height="40"/></g>
+   <path class="flowln" d="M70 120 C120 160 150 250 188 262" stroke="#22d3ee" stroke-width="4"/>
+   <path class="flowln" d="M216 300 C240 300 245 300 250 300" stroke="#22d3ee" stroke-width="4"/>
+   <path class="flowln" d="M216 320 C320 360 420 360 480 330" stroke="#3d7bff" stroke-width="4" style="animation-duration:.7s"/>
+   <text x="60" y="108" fill="#93a0bf" font-size="13" font-family="Inter">Grid</text>
+   <text x="160" y="356" fill="#93a0bf" font-size="13" font-family="Inter">Society meter</text>
+   <text x="466" y="210" fill="#93a0bf" font-size="13" font-family="Inter">EV charger</text>
+  </svg>
+ </div>
+</section>
+
+<section class="band" id="simulator" style="padding-top:8px">
+ <div class="wrap">
+  <h2>Energy Command Centre</h2>
+  <p class="sub">One clock drives everything below: press play to run the night from 6 PM, or drag the time slider. All numbers come from the simulation; nothing here controls real equipment.</p>
+ </div>
+ <div class="wrap cc" style="margin-top:18px">
+  <aside class="ctl panel" aria-label="Simulation inputs">
+   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3>Scenarios</h3><button class="btn" type="button" id="reset" style="min-height:36px;font-size:13px;padding:5px 10px">Reset</button></div>
+   <div class="chips" id="chips"></div>
+   <div class="tabs" role="tablist" id="tabs"><button type="button" data-t="soc" class="on">Society</button><button type="button" data-t="veh">Vehicles</button><button type="button" data-t="night">Night</button><button type="button" data-t="money">Money</button></div>
+   <div id="fields"></div>
+   <p class="note" style="margin:8px 0 0">Scenarios are illustrative examples, not one real society. Type in a society’s own numbers.</p>
+  </aside>
+
+  <div>
+   <div class="panel strip">
+    <button class="btn" id="pbtn" type="button" aria-label="Play the night"><svg width="20" height="20" viewBox="0 0 20 20" id="picon"><path d="M5 3l12 7-12 7z" fill="currentColor"/></svg></button>
+    <div class="clock"><span class="note">Simulation time</span><span class="num" id="now">9:00 PM</span><input type="range" id="tsl" min="0" max="155" value="36" aria-label="Time of night"></div>
+    <div class="sw">
+     <label class="tg"><input type="checkbox" id="swSmart" checked><i></i>S&amp;G smart charging</label>
+     <label class="tg warn"><input type="checkbox" id="swEmg"><i></i>Emergency protection</label>
+     <label class="tg"><input type="checkbox" id="swLow"><i></i>Lowest charge first</label>
+    </div>
+   </div>
+   <div class="kpis" id="kpis"></div>
+   <div class="panel flowbox">
+    <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><h3>Live power flow</h3><span class="tag state" id="state">Safe</span></div>
+    <div class="flowscroll"><svg class="flowsvg" id="flow" viewBox="0 0 1000 300" role="img" aria-label="Power flow from grid through the society meter to the building and EV chargers"></svg></div>
+    <p class="note" style="margin:0" id="flownote"></p>
+   </div>
+
+   <div class="panel" id="analytics" style="margin-top:14px;scroll-margin-top:80px">
+    <div class="chead">
+     <h3>Energy analytics</h3>
+     <div class="seg" role="group" aria-label="View"><button type="button" class="btn on" data-v="smart">With S&amp;G</button><button type="button" class="btn" data-v="none">Without control</button><button type="button" class="btn" data-v="cmp">Compare</button></div>
+     <div class="seg" role="group" aria-label="Time range"><button type="button" class="btn on" data-r="all">Whole night</button><button type="button" class="btn" data-r="peak">6–11 PM</button><button type="button" class="btn" data-r="late">After 11 PM</button></div>
+    </div>
+    <div class="fig" id="fig"><svg id="svg" role="img" aria-label="Society load through the night"></svg></div>
+    <div class="key" id="key"></div>
+   </div>
+
+   <div class="panel" style="margin-top:14px" id="garage">
+    <div class="chead"><h3 id="deckh">EV parking garage</h3>
+     <div class="legend"><span><i style="background:var(--blue)"></i>Charging</span><span><i style="background:#5d6b8c"></i>Waiting</span><span><i style="background:var(--ok)"></i>Full</span><span><i style="border:1px dashed var(--mute)"></i>Not arrived</span></div></div>
+    <div class="gar">
+     <div><div class="deck" id="deck"></div><p class="note" id="deckmore" hidden></p></div>
+     <div class="det panel" id="det" style="background:rgba(255,255,255,.03)"></div>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="intelligence">
+ <div class="wrap grid2">
+  <div>
+   <h2>Smart Energy Intelligence</h2>
+   <p class="sub">Rule-based recommendations computed from this simulation’s numbers. No AI model is used, and every figure can be traced to the inputs.</p>
+   <ul class="ins" id="ins" style="margin-top:16px"></ul>
+  </div>
+  <div>
+   <h2>Scenario comparison</h2>
+   <p class="sub">Run all six scenarios with the same engine and compare them side by side.</p>
+   <button class="btn pri" id="cmpbtn" type="button" style="margin:14px 0">Compare all 6 scenarios</button>
+   <div class="scroll panel" style="padding:6px 10px"><table id="cmpt"><tbody><tr><td class="note">Press the button to run the comparison.</td></tr></tbody></table></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="financials">
+ <div class="wrap">
+  <h2 id="finh">Financials</h2>
+  <p class="sub">From the current scenario. Tariff and price are the values in the Money tab; the tariff default is UPERC’s FY 2026-27 rate for EV charging in multistoried buildings (LT), as reported in the press.</p>
+  <div class="kpis fcards" id="fin" style="margin-top:16px"></div>
+  <div class="grid2">
+   <div class="panel"><h3>Where the money goes (per month)</h3><div class="fbars" id="fbars"></div></div>
+   <div class="panel"><h3>Smart charging vs uncontrolled</h3><div class="scroll"><table id="fcmp"></table></div><p class="note" id="fcmpnote" style="margin-bottom:0"></p></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="forecast">
+ <div class="wrap">
+  <h2>Future EV adoption</h2>
+  <p class="sub">What happens as the society grows from today’s e-cars to many more? Each year is simulated with the same engine and today’s supply.</p>
+  <div class="fc" style="margin-top:16px">
+   <div class="panel">
+    <div class="field"><div class="fh"><label for="fg">Growth in e-cars per year</label><output id="fgo">35%</output></div><p class="note" style="margin:2px 0 0">An assumption: change it to test slower or faster adoption.</p><input type="range" id="fg" min="5" max="100" step="5" value="35"></div>
+    <div class="field"><div class="fh"><label>Show year</label></div><div class="seg" id="fy"><button type="button" class="btn" data-y="1">1 year</button><button type="button" class="btn on" data-y="3">3 years</button><button type="button" class="btn" data-y="5">5 years</button></div></div>
+    <div id="fsel" style="margin-top:12px"></div>
+   </div>
+   <div class="panel"><div class="figF"><svg id="fsvg" role="img" aria-label="Projected e-cars against charging capacity"></svg></div><div class="key"><span><i style="background:var(--blue)"></i>E-cars (projected)</span><span><i style="background:var(--cyan);height:3px"></i>Fit with S&amp;G</span><span><i style="background:var(--red);height:3px"></i>Fit without control</span></div></div>
+  </div>
+  <h3 style="margin-top:22px">What happens at 10, 50 and 100 e-cars?</h3>
+  <div class="what" id="what"></div>
+ </div>
+</section>
+
+<section class="band" id="report">
+ <div class="wrap grid2" style="align-items:center">
+  <div>
+   <h2>One-click RWA Energy Report</h2>
+   <p class="sub">A branded PDF of the current scenario: society set-up, sanctioned load, peak comparison, how many EVs fit, money, the five-year outlook and recommendations. Useful for an RWA meeting long after the demo.</p>
+   <div class="cta" style="margin-top:16px"><button class="btn pri" id="repbtn" type="button">Generate RWA Energy Report</button></div>
+  </div>
+  <div class="panel"><ul class="ins" id="repsum"></ul></div>
+ </div>
+</section>
+
+<section class="band" id="chargers">
+ <div class="wrap">
+  <h2>Find public chargers near your society</h2>
+  <p class="sub">Public chargers are a backup, not a home. Open the live map to see exactly where they are around any sector, then compare that with what residents told us they want: a charge point at their own parking.</p>
+  <div class="find" style="margin-top:16px">
+   <div class="panel">
+    <h3>Open the live charger map</h3>
+    <p class="note" style="margin:4px 0 0">Opens Google Maps with the public EV charging stations it knows near the place you choose.</p>
+    <div class="frow"><div><label for="mcity">City</label><select id="mcity"><option>Noida</option><option>Greater Noida</option><option>Greater Noida West</option><option>Ghaziabad</option><option>Delhi</option></select></div><div><label for="msec">Sector or area</label><input id="msec" type="text" value="62" placeholder="e.g. 62, or Indirapuram" autocomplete="off"></div></div>
+    <a class="btn pri" id="mgo" href="#" target="_blank" rel="noopener">Show chargers on the map <span aria-hidden="true">↗</span></a>
+    <p class="note" id="mtxt" style="margin:8px 0 0"></p>
+    <div class="qk" id="mqk"></div>
+    <p class="note" style="margin:12px 0 0">Map data comes from Google Maps and opens in a new tab. Station details and availability can change; check them before you travel.</p>
+   </div>
+   <div class="panel">
+    <h3>What we saw on the ground</h3>
+    <div class="fp" style="margin-top:10px"><img src="data:image/jpeg;base64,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" alt="Public EESL fast charger for electric vehicles beside a road in our sector">
+     <div><p style="margin:0 0 8px">The only public charger we found in our sector is this roadside EESL fast charger. It is outside every housing society, so residents still have no place to charge at their own parking.</p><p class="note" style="margin:0">Our survey: 22 of 34 households said there is no charge point near their parking. That is the gap S&amp;G fills inside the society.</p></div></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="survey">
+ <div class="wrap grid2">
+  <div>
+   <h2>Residents back smart charging</h2>
+   <p class="sub">Our survey: 34 household forms from housing societies across Delhi-NCR, 17–25 Nov 2026 (round 1: 19, round 2: 15). The smart-charging questions were added in round 2. Only 1 of 15 rejected slower charging at peak times.</p>
+  </div>
+  <div class="panel bars" id="bars"></div>
+ </div>
+</section>
+
+
+<section class="band" id="start">
+ <div class="wrap">
+  <span class="tag free">Early access · pilot stage</span>
+  <h2 style="margin-top:10px">Get started with S&amp;G</h2>
+  <p class="sub">We are starting with a small number of housing societies in Delhi-NCR. Pick the option that fits you, fill in the short request below, and our team will get back to you.</p>
+
+  <div class="svc" role="list">
+   <div class="panel" role="listitem" data-svc="demo">
+    <span class="tag free">Free</span>
+    <h3 style="margin:0">Free demo</h3>
+    <div class="price">₹0</div>
+    <ul><li>We walk your residents or RWA through this simulator</li><li>Using your society’s own numbers</li><li>See how many EVs fit with and without S&amp;G</li></ul>
+    <button class="btn" type="button" data-pick="demo">Choose free demo</button>
+   </div>
+   <div class="panel" role="listitem" data-svc="assess">
+    <span class="tag">For RWAs</span>
+    <h3 style="margin:0">EV-readiness assessment</h3>
+    <div class="price">≈ ₹3,500 <small>one-time</small></div>
+    <ul><li>Resident survey on charging needs</li><li>Load study from your sanctioned load and peak readings</li><li>RWA Energy Report to share before a residents’ vote</li></ul>
+    <button class="btn pri" type="button" data-pick="assess">Request an assessment</button>
+   </div>
+   <div class="panel" role="listitem" data-svc="managed">
+    <span class="tag soon">After our pilot</span>
+    <h3 style="margin:0">Managed smart charging</h3>
+    <div class="price">≈ ₹7–7.50 <small>per kWh, for residents</small></div>
+    <ul><li>Chargers installed by a licensed electrical partner</li><li>S&amp;G smart control keeps the society under its limit</li><li>Clear per-unit bills for each EV owner</li></ul>
+    <button class="btn" type="button" data-pick="managed">Join the early-access list</button>
+   </div>
+  </div>
+  <p class="note" style="margin:10px 0 0">Prices are early estimates and are confirmed after we talk to your society. Real installations need RWA approval, a licensed contractor, certified chargers and DISCOM approval.</p>
+
+  <ol class="steps3">
+   <li><span><b>Send a request</b>Takes about a minute. No payment now.</span></li>
+   <li><span><b>We talk and show the demo</b>On a call or at your society, with your numbers.</span></li>
+   <li><span><b>You decide</b>The RWA and residents choose whether to go ahead.</span></li>
+  </ol>
+
+  <div class="reqgrid">
+   <form class="panel req" id="reqf" novalidate>
+    <h3 style="margin:0">Your request</h3>
+    <fieldset class="frow one" style="margin-top:12px"><legend>What would you like?</legend>
+     <div class="radios">
+      <label><input type="radio" name="svc" value="demo" checked>Free demo</label>
+      <label><input type="radio" name="svc" value="assess">EV-readiness assessment</label>
+      <label><input type="radio" name="svc" value="managed">Managed charging (early access)</label>
+     </div>
+    </fieldset>
+    <fieldset class="frow one"><legend>I am a</legend>
+     <div class="radios">
+      <label><input type="radio" name="role" value="Resident" checked>Resident</label>
+      <label><input type="radio" name="role" value="RWA or committee member">RWA / committee member</label>
+      <label><input type="radio" name="role" value="Facility manager">Facility manager</label>
+      <label><input type="radio" name="role" value="Other">Other</label>
+     </div>
+    </fieldset>
+    <div class="frow"><div><label for="rname">Your name *</label><input id="rname" type="text" autocomplete="name" required></div>
+     <div><label for="rsoc">Society name *</label><input id="rsoc" type="text" placeholder="e.g. Green Park Apartments" required></div></div>
+    <div class="frow"><div><label for="rsec">Sector or area *</label><input id="rsec" type="text" placeholder="e.g. Sector 62" required></div>
+     <div><label for="rcity">City</label><select id="rcity"><option>Noida</option><option>Greater Noida</option><option>Greater Noida West</option><option>Ghaziabad</option><option>Delhi</option><option>Gurugram</option><option>Faridabad</option><option>Other</option></select></div></div>
+    <div class="frow"><div><label for="rflats">Number of flats (if known)</label><input id="rflats" type="number" inputmode="numeric" min="1" step="1"></div>
+     <div><label for="revs">EVs in the society now (if known)</label><input id="revs" type="number" inputmode="numeric" min="0" step="1"></div></div>
+    <div class="frow"><div><label for="rphone">Phone / WhatsApp *</label><input id="rphone" type="tel" autocomplete="tel" placeholder="10-digit mobile number"></div>
+     <div><label for="remail">Email</label><input id="remail" type="email" autocomplete="email" placeholder="optional"></div></div>
+    <div class="frow one"><div><label for="rmsg">Anything we should know?</label><textarea id="rmsg" placeholder="e.g. best time to call, parking type, current problems"></textarea></div></div>
+    <label class="chk"><input type="checkbox" id="rsim">Attach my current simulator settings (sanctioned load, evening peak, number of EVs)</label>
+    <label class="chk"><input type="checkbox" id="rok">I agree that S&amp;G Labs may contact me about this request. *</label>
+    <p class="err" id="rerr" role="alert"></p>
+    <div class="sendrow">
+     <button class="btn wa" type="button" id="rwa">Send on WhatsApp</button>
+     <button class="btn" type="button" id="rmail">Send by email</button>
+     <button class="btn" type="button" id="rcp">Copy request</button>
+    </div>
+   </form>
+   <div class="panel">
+    <h3 style="margin:0">Preview of your request</h3>
+    <p class="note" style="margin:4px 0 0">This is exactly what we receive. Nothing is saved on this page; it goes only through the app you choose.</p>
+    <div class="preview" id="rprev" aria-live="polite"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="how" style="padding-top:0">
+ <div class="wrap">
+  <h2>How S&amp;G smart control works, every 5 minutes</h2>
+  <div class="flow4" style="margin-top:16px">
+   <div class="step"><b>Measure</b>Read the building’s load and every charger.</div>
+   <div class="step"><b>Find spare power</b>Sanctioned load minus building load minus a safety margin.</div>
+   <div class="step"><b>Queue</b>Priority vehicles first, then first come first or lowest charge first. A car gets at least 1.38 kW (6 A, the lowest a charger can signal under IEC 61851); if that won’t fit, it waits.</div>
+   <div class="step"><b>Share</b>Spare power is shared equally, up to each charger’s maximum. Total load never crosses the limit.</div>
+  </div>
+  <details><summary>Assumptions in this simulator</summary>
+   <p class="note">Vehicles plug in evenly between 6 PM and the last plug-in time and need one day’s driving energy. Real arrivals bunch together, so the “without control” result is a best case. Building load ramps to its peak by 6:30 PM, holds until 10:30 PM (the RWA member said peak is 6–11 PM), falls to the late-night level by 11:30 PM and rises from 5 AM. Scooter chargers are on/off at 0.8 kW and use 0.03 kWh per km. Battery sizes for the percentage display: e-car 30 kWh, e-scooter 3 kWh; a “critically low” vehicle arrives at 20%. Emergency protection lowers the limit by a further 20% of the sanctioned load, as if the DISCOM asked the society to cut demand. Monthly figures use 30 nights. This is a simulation only; it does not control any real electrical equipment.</p>
+  </details>
+ </div>
+</section>
+
+<footer class="band" style="padding-block:24px">
+ <div class="wrap">
+  <a class="brand" href="#overview"><svg width="30" height="30" aria-hidden="true"><use href="#logo"/></svg><b>S&amp;G Labs</b></a>
+  <p>Om Sharma · Dhananjay Gaur · Rahul Singh · Dept. of EEE, JSS Academy of Technical Education, Noida<br>Startup and Innovation (BEE-754) · Faculty guide: Dr. Pooja Prakash</p>
+ </div>
+</footer>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="rtitle"><div class="sheet"><div class="hd"><div style="display:flex;gap:12px;align-items:center"><svg width="40" height="40" aria-hidden="true"><use href="#logo"/></svg><div><div style="font:800 20px 'Inter Tight',sans-serif" id="rtitle">RWA Energy Report</div><div style="font-size:13px;opacity:.8">S&amp;G Labs · EV Load Simulator</div></div></div><div style="font-size:13px;opacity:.8" id="rdate"></div></div><div class="bd" id="rbody"></div><div class="ft"><span class="note" id="rmsg" style="margin-right:auto;color:#4b5563"></span><button class="btn" type="button" id="rcopy">Copy text</button><button class="btn" type="button" id="rclose">Close</button><button class="btn pri" type="button" id="rpdf">Download PDF</button></div></div></div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<button class="btn" id="totop" type="button" aria-label="Back to top">↑</button>
+
+<script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<script>
+{
+/* ================= ENGINE (unchanged maths; what-if events added) ================= */
+const DT=5/60,START=18,PACK={car:30,scooter:3};
+const SCEN=[
+ {name:'Normal society',p:{lim:60,pk:50,nt:40,mg:2,nc:8,cp:7.4,ck:40,ce:0.14,ns:0,sk:30,ae:22,dp:31,md:'fifo',pr:7.5,tf:6.2},emg:false},
+ {name:'High EV adoption',p:{lim:60,pk:50,nt:40,mg:2,nc:24,cp:7.4,ck:40,ce:0.14,ns:10,sk:30,ae:22,dp:31,md:'fifo',pr:7.5,tf:6.2},emg:false},
+ {name:'Peak electricity demand',p:{lim:60,pk:56,nt:45,mg:2,nc:8,cp:7.4,ck:40,ce:0.14,ns:0,sk:30,ae:23,dp:31,md:'fifo',pr:7.5,tf:6.2},emg:false},
+ {name:'Low available capacity',p:{lim:45,pk:40,nt:35,mg:2,nc:8,cp:7.4,ck:40,ce:0.14,ns:0,sk:30,ae:22,dp:31,md:'fifo',pr:7.5,tf:6.2},emg:false},
+ {name:'Future EV expansion',p:{lim:150,pk:130,nt:95,mg:5,nc:40,cp:7.4,ck:35,ce:0.14,ns:20,sk:30,ae:22,dp:31,md:'low',pr:7.5,tf:6.2},emg:false},
+ {name:'Emergency grid constraint',p:{lim:60,pk:50,nt:40,mg:2,nc:8,cp:7.4,ck:40,ce:0.14,ns:0,sk:30,ae:22,dp:31,md:'fifo',pr:7.5,tf:6.2},emg:true}];
+function bld(h,p){const pts=[[17.5,(p.pk+p.nt)/2],[18.5,p.pk],[22.5,p.pk],[23.5,p.nt],[29,p.nt],[31,p.nt+0.4*(p.pk-p.nt)],[40,p.nt+0.4*(p.pk-p.nt)]];
+ if(h<=pts[0][0])return pts[0][1];for(let i=1;i<pts.length;i++)if(h<=pts[i][0]){const a=pts[i-1],b=pts[i];return a[1]+(b[1]-a[1])*(h-a[0])/(b[0]-a[0])}return pts[pts.length-1][1]}
+function fleet(p,nc,evt){const v=[],span=Math.max(0,p.ae-START);
+ for(let i=0;i<nc;i++)v.push({type:'car',arr:START+span*(nc>1?i/(nc-1):0),need:p.ck*p.ce,max:p.cp,min:Math.min(1.38,p.cp)});
+ for(let i=0;i<p.ns;i++)v.push({type:'scooter',arr:START+span*((p.ns>1?i/(p.ns-1):0)*0.97+0.015),need:p.sk*0.03,max:0.8,min:0.8});
+ v.sort((a,b)=>a.arr-b.arr);v.forEach((x,i)=>{x.id=i+1;x.dep=p.dp;x.prio=0;x.crit=false;x.extra=false});
+ if(evt){for(const x of v){if(evt.crit.has(x.id)){x.need=0.8*PACK[x.type];x.crit=true}if(evt.prio.has(x.id))x.prio=1;if(evt.leave.has(x.id))x.dep=evt.leave.get(x.id)}
+  evt.extra.forEach((e,k)=>{const car=e.type==='car';v.push({id:v.length+1,type:e.type,arr:e.arr,need:car?p.ck*p.ce:p.sk*0.03,max:car?p.cp:0.8,min:car?Math.min(1.38,p.cp):0.8,dep:p.dp,prio:evt.prio.has(-1-k)?1:0,crit:false,extra:true,xi:k})})}
+ return v}
+function capOf(p,emg){return p.lim-p.mg-(emg?0.2*p.lim:0)}
+function sim(p,nc,smart,rec,evt,emg){const V=fleet(p,nc,evt).map(x=>({...x,got:0,done:null}));const steps=Math.round((p.dp-START)/DT),cap=capOf(p,emg);
+ const T=[],B=[],E=[],PW=[],GT=[];let over=0,peak=0;
+ for(let s=0;s<steps;s++){const h=START+s*DT,b=bld(h+DT/2,p);let act=V.filter(x=>x.arr<=h+1e-9&&h<x.dep-1e-9&&x.got<x.need-1e-9);const al=new Map();
+  if(!smart){for(const x of act)al.set(x,Math.min(x.max,(x.need-x.got)/DT))}
+  else{const H=Math.max(0,cap-b);
+   act.sort((a,c)=>(c.prio-a.prio)||(p.md==='low'?((c.need-c.got)/c.need-(a.need-a.got)/a.need):0)||(a.arr-c.arr)||(a.id-c.id));
+   const adm=[];let used=0;for(const x of act){const mx=Math.min(x.max,(x.need-x.got)/DT),mn=Math.min(x.min,mx);if(used+mn<=H+1e-9){adm.push([x,mn,mx]);used+=mn}}
+   let R=H-used;for(const[x,mn]of adm)al.set(x,mn);let open=adm.filter(a=>a[2]-a[1]>1e-9);
+   while(R>1e-6&&open.length){const sh=R/open.length,nx=[];for(const a of open){const room=a[2]-al.get(a[0]),g=Math.min(sh,room);al.set(a[0],al.get(a[0])+g);R-=g;if(room-g>1e-9)nx.push(a)}if(nx.length===open.length)break;open=nx}}
+  let ev=0;for(const[x,pw]of al){x.got+=pw*DT;ev+=pw;if(x.done===null&&x.got>=x.need-1e-6)x.done=h+DT}
+  if(rec){PW.push(V.map(x=>al.get(x)||0));GT.push(V.map(x=>x.got))}
+  const tot=b+ev;T.push(h);B.push(b);E.push(ev);if(tot>cap+1e-6)over++;peak=Math.max(peak,tot)}
+ return{V,T,B,E,PW,GT,peak,overMin:over*5,done:V.filter(x=>x.done!==null).length,all:V.length,energy:V.reduce((a,x)=>a+x.got,0),need:V.reduce((a,x)=>a+x.need,0),cap}}
+function fits(p,smart,emg){let best=0;for(let n=1;n<=200;n++){const r=sim(p,n,smart,false,null,emg);if(r.done===r.all&&(smart||r.overMin===0))best=n;else if(n>best+3)break}return best}
+
+/* ================= STATE + FORMAT ================= */
+const $=id=>document.getElementById(id);
+const fmtT=h=>{h=((h%24)+24)%24;let H=Math.floor(h+1e-9),M=Math.round((h-H)*60);if(M===60){H=(H+1)%24;M=0}return(H%12||12)+':'+String(M).padStart(2,'0')+(H<12?' AM':' PM')};
+const inr=v=>'₹'+Math.round(v).toLocaleString('en-IN');
+const num=(v,d=1)=>Number(v).toLocaleString('en-IN',{maximumFractionDigits:d});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const newEvt=()=>({prio:new Set(),crit:new Set(),leave:new Map(),extra:[]});
+const S={p:{...SCEN[0].p},emg:false,scen:0,view:'smart',range:'all',ti:36,evt:newEvt(),sel:null,tab:'soc',playing:false,fy:3,fg:35};
+try{const s=JSON.parse(localStorage.getItem('sg-cc')||'null');if(s&&s.p&&Object.keys(SCEN[0].p).every(k=>k in s.p)){S.p=s.p;S.emg=!!s.emg;S.scen=-1}}catch(e){}
+const save=()=>{try{localStorage.setItem('sg-cc',JSON.stringify({p:S.p,emg:S.emg}))}catch(e){}};
+function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;$('toasts').appendChild(t);setTimeout(()=>t.remove(),3600)}
+function anim(el,to,fmt,force){if(!el)return;const from=parseFloat(el.dataset.v||'0');el.dataset.v=to;if(RM||S.playing||force||!isFinite(from)){el.textContent=fmt(to);return}
+ const t0=performance.now(),d=450;const f=t=>{const k=Math.min(1,(t-t0)/d),e=1-Math.pow(1-k,3);el.textContent=fmt(from+(to-from)*e);if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
+
+/* ================= CONTROLS ================= */
+const FIELDS=[
+ {t:'soc',id:'lim',l:'Sanctioned load',h:'The society’s maximum allowed load, from the electricity bill.',min:10,max:500,st:1,u:'kW'},
+ {t:'soc',id:'pk',l:'Building load at peak',h:'Lifts, lights and flats, 6–11 PM. The RWA member we interviewed said this is the peak.',min:0,max:500,st:1,u:'kW'},
+ {t:'soc',id:'nt',l:'Building load late at night',h:'After 11:30 PM, when most flats are asleep.',min:0,max:500,st:1,u:'kW'},
+ {t:'soc',id:'mg',l:'Safety margin',h:'Kept free so the supply never runs at its very edge.',min:0,max:20,st:0.5,u:'kW'},
+ {t:'veh',id:'nc',l:'E-cars',h:'Cars that would charge overnight.',min:0,max:150,st:1,u:''},
+ {t:'veh',id:'cp',l:'Car charger size',seg:[[3.3,'3.3 kW'],[7.4,'7.4 kW']],h:'7.4 kW is a 32 A single-phase home charger; 3.3 kW is a 15 A socket charger.'},
+ {t:'veh',id:'ck',l:'Car km per day',h:'Our survey: most households drive 20–40 km.',min:0,max:150,st:1,u:'km'},
+ {t:'veh',id:'ce',l:'Car energy use',h:'About 0.14 kWh per km for a typical Indian e-car.',min:0.08,max:0.25,st:0.01,u:'kWh/km'},
+ {t:'veh',id:'ns',l:'E-scooters',h:'0.8 kW chargers, about 0.03 kWh per km.',min:0,max:100,st:1,u:''},
+ {t:'veh',id:'sk',l:'Scooter km per day',h:'Daily distance of a typical e-scooter.',min:0,max:100,st:1,u:'km'},
+ {t:'night',id:'ae',l:'Last car plugs in by',h:'Vehicles arrive evenly from 6 PM until this time.',min:19,max:23,st:0.5,time:1},
+ {t:'night',id:'dp',l:'Everyone unplugs at',h:'Morning departure; vehicles not full by then are counted as short.',min:29,max:32,st:0.5,time:1},
+ {t:'money',id:'pr',l:'Price residents pay',h:'Survey: 8 of 15 would pay ₹7.50 per unit.',min:4,max:15,st:0.1,u:'₹/kWh'},
+ {t:'money',id:'tf',l:'Electricity tariff',h:'UPERC EV tariff for multistoried buildings, LT (FY 2026-27, as reported).',min:3,max:12,st:0.1,u:'₹/kWh'}];
+function outv(f){const v=S.p[f.id];if(f.time)return fmtT(v);if(f.u==='₹/kWh')return'₹'+num(v,2);return num(v,2)+(f.u?' '+f.u:'')}
+function fill(el){const mn=+el.min,mx=+el.max;el.style.setProperty('--f',((el.value-mn)/(mx-mn)*100)+'%')}
+function renderFields(){$('fields').innerHTML=FIELDS.filter(f=>f.t===S.tab).map(f=>{const tip=`<span class="tip" tabindex="0" data-t="${esc(f.h||'')}">?</span>`;
+ if(f.seg)return`<div class="field"><div class="fh"><label>${f.l} ${tip}</label></div><div class="seg">${f.seg.map(([v,t])=>`<button type="button" class="btn ${String(S.p[f.id])===String(v)?'on':''}" data-f="${f.id}" data-val="${v}">${t}</button>`).join('')}</div></div>`;
+ return`<div class="field"><div class="fh"><label for="in-${f.id}">${f.l} ${tip}</label><output id="o-${f.id}">${outv(f)}</output></div><input type="range" id="in-${f.id}" data-f="${f.id}" min="${f.min}" max="${Math.max(f.max,S.p[f.id])}" step="${f.st}" value="${S.p[f.id]}"></div>`}).join('');
+ document.querySelectorAll('#fields input[type=range]').forEach(fill);document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===S.tab))}
+function renderChips(){$('chips').innerHTML=SCEN.map((s,i)=>`<button type="button" class="btn ${S.scen===i?'on':''}" data-s="${i}">${s.name}</button>`).join('')}
+function syncSwitches(){$('swSmart').checked=S.view!=='none';$('swEmg').checked=S.emg;$('swLow').checked=S.p.md==='low';document.querySelectorAll('[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view))}
+
+/* ================= COMPUTE ================= */
+let L=null;
+function compute(){const p=S.p,ev=S.evt;const A=sim(p,p.nc,false,true,ev,S.emg),B=sim(p,p.nc,true,true,ev,S.emg);
+ const fA=fits(p,false,S.emg),fB=fits(p,true,S.emg);L={p,A,B,fA,fB,cap:capOf(p,S.emg),ymax:Math.max(A.peak,B.peak,p.lim)*1.1||10};
+ $('tsl').max=A.T.length-1;if(S.ti>A.T.length-1)S.ti=A.T.length-1;fill($('tsl'));
+ renderStatic();renderTime()}
+let tm=0;function changed(clearEvt){S.scen=-1;renderChips();if(clearEvt&&(S.evt.prio.size||S.evt.crit.size||S.evt.leave.size||S.evt.extra.length)){S.evt=newEvt();toast('Inputs changed, so the what-if events were cleared.')}save();clearTimeout(tm);tm=setTimeout(compute,110)}
+
+/* ================= STATIC RENDER (inputs changed) ================= */
+function renderStatic(){const{p,A,B,fA,fB,cap}=L;const red=A.peak-B.peak,pct=A.peak>0?red/A.peak*100:0;
+ const kwh=B.energy,mo=kwh*30,rev=mo*p.pr,cost=mo*p.tf,mar=rev-cost;L.fin={kwh,mo,rev,cost,mar};
+ anim($('hs3'),pct,v=>Math.round(v)+'%');
+ renderInsights();renderFin();renderForecast();renderRepSum();
+ $('key').innerHTML=`<span><i style="background:var(--bld)"></i>Building load</span><span><i style="background:linear-gradient(90deg,var(--blue),var(--cyan))"></i>EV charging</span><span><i style="background:var(--red);height:3px"></i>Limit ${num(cap)} kW</span>${S.view==='cmp'?'<span><i style="border-top:2px dashed var(--red);height:0"></i>Without control (total)</span>':''}`;
+ renderKpiStatic()}
+
+const KP=[['k1','Sanctioned load'],['k2','Building load now'],['k3','Spare capacity now'],['k4','EVs plugged in now'],['k5','Vehicles full'],['k6','Peak load reduction'],['k7','E-cars that fit'],['k8','Monthly margin']];
+$('kpis').innerHTML=KP.map(([id,k])=>`<div class="kpi"><div class="k">${k}</div><div class="num" id="${id}">–</div><div class="s" id="${id}s"></div></div>`).join('');
+function renderKpiStatic(){const{p,A,B,fA,fB,cap}=L;
+ anim($('k1'),p.lim,v=>num(v,0)+' kW');$('k1s').textContent=`limit after margin${S.emg?' and emergency cut':''}: ${num(cap)} kW`;
+ const red=A.peak-B.peak;anim($('k6'),red,v=>num(v)+' kW');$('k6s').textContent=`${num(A.peak)} → ${num(B.peak)} kW (${A.peak?Math.round(red/A.peak*100):0}% lower)`;$('k6').className='num c-ok';
+ anim($('k7'),fB,v=>Math.round(v)+'');$('k7s').innerHTML=`with S&amp;G · only <b class="c-red">${fA}</b> without control`;$('k7').className='num c-blue';
+ anim($('k8'),L.fin.mar,v=>inr(v));$('k8s').textContent=`at ₹${num(p.pr,2)} − ₹${num(p.tf,2)} per kWh`}
+
+/* ================= TIME RENDER ================= */
+function cur(){return S.view==='none'?L.A:L.B}
+function statusAt(r,i){const t=r.T[i];return r.V.map((x,j)=>{const g=r.GT[i][j],pw=r.PW[i][j];const k=x.arr>t+DT-1e-9?'away':g>=x.need-1e-6?'full':t+DT>x.dep+1e-9?'gone':pw>0?'chg':'wait';return k})}
+function renderTime(){if(!L)return;const r=cur(),i=S.ti,t=r.T[i],b=r.B[i],e=r.E[i],tot=b+e,cap=L.cap;
+ $('tsl').value=i;fill($('tsl'));$('now').textContent=fmtT(t);
+ const st=statusAt(r,i);const c={chg:0,wait:0,full:0,away:0,gone:0};st.forEach(k=>c[k]++);const plugged=c.chg+c.wait;
+ const spare=Math.max(0,cap-b);
+ anim($('k2'),b,v=>num(v)+' kW');$('k2s').textContent=t<23.5&&t>=18.5?'evening peak (6–11 PM)':'outside the peak';
+ anim($('k3'),spare,v=>num(v)+' kW');$('k3s').textContent=`for EV charging · EVs using ${num(e)} kW`;
+ anim($('k4'),plugged,v=>Math.round(v)+'');$('k4s').textContent=`${c.chg} charging · ${c.wait} waiting`;
+ anim($('k5'),c.full,v=>Math.round(v)+'');$('k5s').textContent=`of ${r.all} · by ${fmtT(S.p.dp)}: ${r.done} full`;
+ anim($('hs1'),plugged,v=>Math.round(v)+'');anim($('hs2'),spare,v=>num(v,0)+' kW');
+ $('hstat').textContent=`Simulation · ${fmtT(t)} · ${S.view==='none'?'no control':'S&G control on'}`;
+ const ratio=tot/cap,state=ratio>1+1e-6?'red':ratio>0.9?'amber':'safe';
+ $('hdot').style.background=state==='red'?'var(--red)':state==='amber'?'var(--amber)':'var(--ok)';
+ const sEl=$('state');sEl.className='tag state '+state;sEl.textContent=state==='red'?'Overload: main breaker would trip':state==='amber'?(S.view==='none'?'Near the limit':'At the limit: S&G is balancing'):'Safe';
+ drawFlow(b,e,tot,cap,c,state);
+ $('flownote').textContent=S.view==='none'?'Without control every vehicle draws full power as soon as it plugs in.':`S&G gives the chargers only the spare ${num(spare)} kW${S.emg?' (emergency protection on)':''}.`;
+ drawChart();renderGarage(r,st,c);renderDetail(r,st)}
+
+/* ---- power flow ---- */
+(function buildFlow(){const s=$('flow');s.innerHTML=`
+ <defs><linearGradient id="evg" x1="0" x2="1"><stop offset="0" stop-color="#3d7bff"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs>
+ <path id="p0" d="M150 150 H390" stroke="rgba(255,255,255,.06)" stroke-width="14" fill="none" stroke-linecap="round"/>
+ <path id="p1" d="M520 150 C620 150 640 70 760 70" stroke="rgba(255,255,255,.06)" stroke-width="14" fill="none" stroke-linecap="round"/>
+ <path id="p2" d="M520 150 C620 150 640 230 760 230" stroke="rgba(255,255,255,.06)" stroke-width="14" fill="none" stroke-linecap="round"/>
+ <path id="f0" class="flowln" d="M150 150 H390" stroke="#22d3ee" stroke-width="6"/>
+ <path id="f1" class="flowln" d="M520 150 C620 150 640 70 760 70" stroke="#93a0bf" stroke-width="6"/>
+ <path id="f2" class="flowln" d="M520 150 C620 150 640 230 760 230" stroke="url(#evg)" stroke-width="6"/>
+ <g transform="translate(20 95)"><rect width="130" height="110" rx="16" fill="#0f1830" stroke="rgba(130,160,255,.25)"/><path d="M65 20 l-18 66 M65 20 l18 66 M52 46 h26 M49 62 h32" stroke="#5f73ad" stroke-width="3" fill="none"/><text x="65" y="102" text-anchor="middle" class="lbl">Grid supply</text></g>
+ <g transform="translate(390 70)"><rect width="130" height="160" rx="16" fill="#0f1830" stroke="rgba(130,160,255,.25)" id="mbox"/><circle cx="65" cy="62" r="40" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="9"/><circle id="gauge" cx="65" cy="62" r="40" fill="none" stroke="#34d399" stroke-width="9" stroke-linecap="round" transform="rotate(-90 65 62)" stroke-dasharray="0 252"/><text x="65" y="60" text-anchor="middle" class="big" id="gtot">0</text><text x="65" y="80" text-anchor="middle" id="gpct">kW</text><text x="65" y="125" text-anchor="middle" class="lbl">Society meter</text><text x="65" y="145" text-anchor="middle" id="glim">limit</text></g>
+ <g transform="translate(760 20)"><rect width="220" height="100" rx="16" fill="#0f1830" stroke="rgba(130,160,255,.25)"/><rect x="18" y="22" width="34" height="58" rx="4" fill="#26355f"/><g fill="#ffd27a" opacity=".6"><rect x="24" y="30" width="8" height="8"/><rect x="38" y="30" width="8" height="8"/><rect x="24" y="46" width="8" height="8"/><rect x="38" y="46" width="8" height="8"/><rect x="24" y="62" width="8" height="8"/><rect x="38" y="62" width="8" height="8"/></g><text x="68" y="44" class="lbl">Building load</text><text x="68" y="74" class="big" id="tb">0 kW</text></g>
+ <g transform="translate(760 180)"><rect width="220" height="100" rx="16" fill="#0f1830" stroke="rgba(61,123,255,.45)" id="evbox"/><rect x="20" y="20" width="26" height="60" rx="7" fill="#e9eefb"/><rect x="25" y="28" width="16" height="12" rx="2" fill="#0b1430"/><circle cx="33" cy="56" r="4" fill="#3d7bff"/><text x="62" y="40" class="lbl">EV charging network</text><text x="62" y="68" class="big" id="te">0 kW</text><text x="62" y="88" id="tn">0 charging</text></g>
+ <text x="270" y="138" text-anchor="middle" id="tg">0 kW</text>`})();
+function setFlow(id,kw,col){const el=$(id);if(kw<0.05){el.style.animationPlayState='paused';el.style.opacity='.15'}else{el.style.animationPlayState='running';el.style.opacity='1';el.style.animationDuration=Math.max(.18,Math.min(2.4,9/kw))+'s'}if(col)el.setAttribute('stroke',col)}
+function drawFlow(b,e,tot,cap,c,state){const col=state==='red'?'#fb4d6d':state==='amber'?'#fbbf24':'#22d3ee';
+ setFlow('f0',tot,col);setFlow('f1',b,null);setFlow('f2',e,state==='red'?'#fb4d6d':'url(#evg)');
+ $('tg').textContent=num(tot)+' kW';$('tb').textContent=num(b)+' kW';$('te').textContent=num(e)+' kW';$('tn').textContent=`${c.chg} charging · ${c.wait} waiting`;
+ $('gtot').textContent=num(tot,0);$('gpct').textContent=Math.round(tot/cap*100)+'% of limit';$('glim').textContent='limit '+num(cap)+' kW';
+ const g=$('gauge');g.setAttribute('stroke',state==='red'?'#fb4d6d':state==='amber'?'#fbbf24':'#34d399');g.setAttribute('stroke-dasharray',(Math.min(1,tot/cap)*251.3)+' 252');
+ $('mbox').setAttribute('stroke',state==='red'?'#fb4d6d':'rgba(130,160,255,.25)')}
+
+/* ---- chart ---- */
+const RANGES={all:()=>[START,S.p.dp],peak:()=>[START,23.5],late:()=>[23,S.p.dp]};
+function drawChart(){const svg=$('svg'),W=svg.clientWidth,H=svg.clientHeight;if(!W||!H||!L)return;const{p,A,B,ymax}=L,cap=L.cap,r=cur();
+ const[h0,h1]=RANGES[S.range]();const m={l:42,r:14,t:16,b:28},iw=W-m.l-m.r,ih=H-m.t-m.b,x=h=>m.l+(h-h0)/(h1-h0)*iw,y=v=>m.t+ih-v/ymax*ih;let s='';
+ const stp=ymax>400?100:ymax>160?40:ymax>80?20:10;for(let v=0;v<=ymax;v+=stp)s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(130,160,255,.1)"/><text x="${m.l-6}" y="${y(v)+4}" text-anchor="end">${v}</text>`;
+ const span=h1-h0,tickStep=span>8?(W<560?3:2):1;for(let h=Math.ceil(h0);h<=h1;h+=tickStep)s+=`<text x="${x(h)}" y="${H-8}" text-anchor="middle">${fmtT(h).replace(':00','')}</text>`;
+ const idx=r.T.map((h,i)=>i).filter(i=>r.T[i]+DT>h0-1e-9&&r.T[i]<h1+1e-9);if(!idx.length){svg.innerHTML=s;return}
+ const xs=i=>Math.max(m.l,x(r.T[i])),xe=i=>Math.min(W-m.r,x(r.T[i]+DT));
+ let bp=`M${xs(idx[0])},${y(0)}`,ep=`M${xs(idx[0])},${y(r.B[idx[0]]+r.E[idx[0]])}`,back='';
+ for(const i of idx){bp+=`L${xs(i)},${y(r.B[i])}L${xe(i)},${y(r.B[i])}`;ep+=`L${xs(i)},${y(r.B[i]+r.E[i])}L${xe(i)},${y(r.B[i]+r.E[i])}`}
+ for(let k=idx.length-1;k>=0;k--){const i=idx[k];back+=`L${xe(i)},${y(r.B[i])}L${xs(i)},${y(r.B[i])}`}
+ bp+=`L${xe(idx[idx.length-1])},${y(0)}Z`;
+ s+=`<defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#3d7bff"/></linearGradient></defs><path d="${bp}" fill="#2b3553"/><path d="${ep+back}Z" fill="url(#cg)" opacity=".92"/>`;
+ for(const i of idx){const t=r.B[i]+r.E[i];if(t>cap+1e-6)s+=`<rect x="${xs(i)}" y="${y(t)}" width="${Math.max(1,xe(i)-xs(i))}" height="${y(cap)-y(t)}" fill="#fb4d6d"/>`}
+ if(S.view==='cmp'){let d='';idx.forEach((i,k)=>{const t=A.B[i]+A.E[i];d+=(k?'L':'M')+`${xs(i)},${y(t)}L${xe(i)},${y(t)}`});s+=`<path d="${d}" fill="none" stroke="#fb4d6d" stroke-width="2" stroke-dasharray="5 4"/>`}
+ s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(cap)}" y2="${y(cap)}" stroke="#fb4d6d" stroke-width="2.5"/><text x="${W-m.r}" y="${y(cap)-7}" text-anchor="end" style="fill:#fb4d6d">limit ${num(cap)} kW</text>`;
+ const i=S.ti;if(r.T[i]+DT>h0&&r.T[i]<h1){const cx=x(r.T[i]+DT/2),tot=r.B[i]+r.E[i];s+=`<line x1="${cx}" x2="${cx}" y1="${m.t}" y2="${y(0)}" stroke="#e9eefb" stroke-width="1.5"/><circle cx="${cx}" cy="${y(tot)}" r="6" fill="#060a14" stroke="#e9eefb" stroke-width="2.5"/><text x="${cx>W-130?cx-10:cx+10}" y="${m.t+12}" text-anchor="${cx>W-130?'end':'start'}" style="fill:#e9eefb;font-weight:600">${num(tot)} kW at ${fmtT(r.T[i])}</text>`}
+ svg.innerHTML=s}
+
+/* ---- garage ---- */
+function bat(x,g){return Math.min(100,(Math.max(0.05,1-x.need/PACK[x.type])+g/PACK[x.type])*100)}
+function renderGarage(r,st,c){const t=r.T[S.ti];$('deckh').textContent=`EV parking garage at ${fmtT(t)}: ${c.chg} charging, ${c.wait} waiting, ${c.full} full`;
+ const show=r.V.slice(0,48);$('deck').innerHTML=show.map((x,j)=>{const k=st[j],g=r.GT[S.ti][j],pw=r.PW[S.ti][j],pct=bat(x,g);
+  const lab=k==='away'?`<span>${fmtT(x.arr)}</span>`:k==='full'?'<b class="c-ok">Full</b>':k==='gone'?'<span>left</span>':k==='chg'?`<b>${num(pw)} kW</b>`:'<span>waiting</span>';
+  return`<button type="button" class="bay ${k}${S.sel===x.id?' sel':''}" data-id="${x.id}" aria-label="${x.type==='car'?'E-car':'E-scooter'} ${x.id}, ${k==='away'?'not arrived':Math.round(pct)+'% battery'}">${x.prio?'<span class="pr">P</span>':''}<svg viewBox="0 0 120 40" aria-hidden="true"><use href="#${x.type}"/></svg><div class="bat"><i style="width:${k==='away'?0:pct}%"></i></div><div class="l"><span>#${x.id}${k==='away'?'':' · '+Math.round(pct)+'%'}</span>${lab}</div></button>`}).join('')||'<p class="note">No vehicles. Add e-cars or e-scooters in the Vehicles tab.</p>';
+ $('deckmore').hidden=r.V.length<=48;$('deckmore').textContent=`Showing 48 of ${r.V.length} vehicles.`}
+function renderDetail(r,st){const d=$('det');let j=r.V.findIndex(x=>x.id===S.sel);
+ if(j<0){d.innerHTML=`<h3>Vehicle inspector</h3><p class="note">Click any vehicle to see its battery, priority and estimated completion, and to try what-if events.</p><div class="acts" style="margin-top:12px"><button type="button" class="btn" data-a="add">+ Add an e-car arriving at ${fmtT(r.T[S.ti])}</button>${(S.evt.prio.size||S.evt.crit.size||S.evt.leave.size||S.evt.extra.length)?'<button type="button" class="btn" data-a="clear">Clear what-if events</button>':''}</div>`;return}
+ const x=r.V[j],k=st[j],g=r.GT[S.ti][j],pw=r.PW[S.ti][j],pct=bat(x,g),stx={away:'Not arrived',full:'Full',chg:'Charging',wait:'Waiting for capacity',gone:'Left early'}[k];
+ const eta=x.done!==null?fmtT(x.done):(x.dep<S.p.dp?`left at ${fmtT(x.dep)} (${Math.round(bat(x,x.got))}%)`:`not full by ${fmtT(S.p.dp)}`);
+ const circ=2*Math.PI*36,col=k==='full'?'#34d399':k==='chg'?'#3d7bff':'#5d6b8c';
+ d.innerHTML=`<div style="display:flex;gap:14px;align-items:center"><svg class="ring" viewBox="0 0 92 92"><circle cx="46" cy="46" r="36" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="8"/><circle cx="46" cy="46" r="36" fill="none" stroke="${col}" stroke-width="8" stroke-linecap="round" transform="rotate(-90 46 46)" stroke-dasharray="${k==='away'?0:circ*pct/100} ${circ}"/><text x="46" y="52" text-anchor="middle" style="font:800 20px 'Inter Tight';fill:#e9eefb">${k==='away'?'–':Math.round(pct)+'%'}</text></svg><div><h3>${x.type==='car'?'E-car':'E-scooter'} #${x.id}${x.extra?' (added)':''}</h3><div class="note">${stx}</div></div></div>
+ <dl><dt>Plugs in</dt><dd>${fmtT(x.arr)}</dd><dt>Power now</dt><dd>${num(pw)} kW</dd><dt>Energy</dt><dd>${num(g)} of ${num(x.need)} kWh</dd><dt>Estimated full</dt><dd>${eta}</dd><dt>Priority</dt><dd>${x.prio?'<span class="c-amber">Priority</span>':'Normal'}${x.crit?' · <span class="c-red">critically low</span>':''}</dd><dt>Bill so far</dt><dd>${inr(g*S.p.pr)}</dd></dl>
+ <div class="acts"><button type="button" class="btn" data-a="prio">${x.prio?'Remove priority':'Request priority charging'}</button>${x.extra?'':`<button type="button" class="btn" data-a="crit">${x.crit?'Battery back to normal':'Critically low battery (20%)'}</button>`}${x.extra?'':`<button type="button" class="btn" data-a="leave" ${k==='away'?'disabled':''}>${x.dep<S.p.dp?'Stay until morning':'Leave at '+fmtT(r.T[S.ti]+DT)}</button>`}<button type="button" class="btn" data-a="add">+ Add an e-car arriving at ${fmtT(r.T[S.ti])}</button><button type="button" class="btn" data-a="close">Close inspector</button></div>
+ ${S.view==='none'?'<p class="note" style="margin-bottom:0">Priority only matters with S&amp;G smart charging on.</p>':''}`}
+$('deck').addEventListener('click',e=>{const b=e.target.closest('.bay');if(!b)return;S.sel=+b.dataset.id;renderTime()});
+$('det').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a,r=cur(),x=r.V.find(v=>v.id===S.sel),ev=S.evt;
+ if(a==='close'){S.sel=null;renderTime();return}
+ if(a==='clear'){S.evt=newEvt();toast('What-if events cleared.');compute();return}
+ if(a==='add'){const t=r.T[S.ti];ev.extra.push({type:'car',arr:t});toast(`An e-car arrives at ${fmtT(t)}.`);compute();S.sel=cur().V.length;renderTime();return}
+ if(!x)return;
+ if(a==='prio'){const key=x.extra?-1-x.xi:x.id;ev.prio.has(key)?ev.prio.delete(key):ev.prio.add(key);toast(ev.prio.has(key)?`#${x.id} now charges first.`:`#${x.id} back to normal priority.`)}
+ if(a==='crit'){ev.crit.has(x.id)?ev.crit.delete(x.id):ev.crit.add(x.id);toast(ev.crit.has(x.id)?`#${x.id} arrives at 20% and needs ${num(0.8*PACK[x.type])} kWh.`:`#${x.id} battery back to normal.`)}
+ if(a==='leave'){if(ev.leave.has(x.id)){ev.leave.delete(x.id);toast(`#${x.id} stays until morning.`)}else{ev.leave.set(x.id,r.T[S.ti]+DT);toast(`#${x.id} leaves at ${fmtT(r.T[S.ti]+DT)}.`)}}
+ compute()});
+
+/* ================= INSIGHTS ================= */
+function insights(){const{p,A,B,fA,fB,cap}=L,out=[];const late=cap-p.nt,eve=cap-p.pk;
+ out.push(['info','Spare capacity',`Late at night the society has ${num(Math.max(0,late))} kW free for EV charging; during the 6–11 PM peak only ${num(Math.max(0,eve))} kW, enough for ${Math.max(0,Math.floor(eve/p.cp))} e-car charger${Math.floor(eve/p.cp)===1?'':'s'} at full power.`]);
+ if(A.overMin>0)out.push(['bad','Peak-demand alert',`Without control the load reaches ${num(A.peak)} kW and stays over the ${num(cap)} kW limit for ${A.overMin} minutes, so the main breaker would trip.`]);
+ if(A.peak>0)out.push(['ok','Peak reduction',`Smart charging cuts the peak from ${num(A.peak)} kW to ${num(B.peak)} kW, ${Math.round((A.peak-B.peak)/A.peak*100)}% lower, while delivering ${num(B.energy)} kWh by ${fmtT(p.dp)}.`]);
+ if(fB>p.nc)out.push(['ok','Capacity recommendation',`${fB-p.nc} more e-car${fB-p.nc===1?'':'s'} can be added on ${p.cp} kW chargers without upgrading the sanctioned load (${fB} in total with S&G, ${fA} without control).`]);
+ else out.push(['warn','Capacity recommendation',`Only ${fB} e-cars can be fully charged by ${fmtT(p.dp)}. Ask the DISCOM about a higher sanctioned load, or use 3.3 kW chargers and a later departure.`]);
+ if(A.peak>cap)out.push(['info','Upgrade avoided',`Without S&G the society would need about ${num(Math.ceil(A.peak-cap))} kW more sanctioned load to avoid tripping.`]);
+ if(B.done<B.all){const alt={...p,md:p.md==='low'?'fifo':'low'};const r2=sim(alt,p.nc,true,false,S.evt,S.emg);if(r2.done>B.done)out.push(['warn','Charging optimisation',`Switching to “${alt.md==='low'?'lowest charge first':'first come first'}” would get ${r2.done} of ${r2.all} vehicles full instead of ${B.done}.`]);else out.push(['warn','Charging optimisation',`${B.all-B.done} vehicle${B.all-B.done===1?' is':'s are'} not full by ${fmtT(p.dp)}. Give priority to critically low batteries, or move departure later.`])}
+ else out.push(['ok','Charging optimisation',`Every vehicle is full by ${fmtT(p.dp)}. Keep priority for vehicles that arrive critically low.`]);
+ if(p.pr-p.tf<1.5)out.push(['warn','Margin',`The margin is ₹${num(p.pr-p.tf,2)} per kWh, so most income must come from the one-time assessment fee and a maintenance plan.`]);
+ const g=S.fg/100,yr=p.nc>0?Math.log(Math.max(1,fB)/p.nc)/Math.log(1+g):null;
+ if(yr!==null&&isFinite(yr)&&fB>p.nc)out.push(['info','Future adoption',`At ${S.fg}% growth a year, the society reaches the S&G limit of ${fB} e-cars in about ${num(yr)} years.`]);
+ return out}
+function renderInsights(){const ic={ok:'✓',bad:'!',warn:'!',info:'i'};const I=insights();L.ins=I;$('ins').innerHTML=I.map(([k,t,x])=>`<li class="i-${k}"><span class="ic">${ic[k]}</span><div><b>${t}</b><span class="note" style="color:#c4cee8">${x}</span></div></li>`).join('')}
+
+/* ================= FINANCIALS ================= */
+function renderFin(){const{p,A,B}=L,F=L.fin;const evs=p.nc+p.ns;
+ const cards=[['Monthly electricity cost',inr(F.cost),`${num(F.mo,0)} kWh × ₹${num(p.tf,2)}`],['Revenue from residents',inr(F.rev),`at ₹${num(p.pr,2)} per kWh`],['Monthly margin',inr(F.mar),`₹${num(p.pr-p.tf,2)} per kWh`],['Annual margin',inr(F.mar*12),'12 months']];
+ $('fin').innerHTML=cards.map(([k,v,s])=>`<div class="kpi"><div class="k">${k}</div><div class="num">${v}</div><div class="s">${s}</div></div>`).join('');
+ $('finh').textContent=`Financials: ${inr(F.mar)} a month margin`;
+ const mx=Math.max(F.rev,1);$('fbars').innerHTML=[['Revenue',F.rev,'linear-gradient(90deg,#3d7bff,#22d3ee)'],['Electricity cost',F.cost,'#4b5878'],['Margin',F.mar,'#34d399']].map(([k,v,c])=>`<div class="r"><span>${k}</span><div class="tr"><i style="width:${Math.max(0,v/mx*100)}%;background:${c}"></i></div><b class="n">${inr(v)}</b></div>`).join('')+
+ `<p class="note" style="margin-bottom:0">Average monthly bill: ${inr(p.ck*p.ce*30*p.pr)} per e-car${p.ns?`, ${inr(p.sk*0.03*30*p.pr)} per e-scooter`:''}. Per-EV cost of electricity: ${inr(evs?F.cost/(B.all||1):0)} a month.</p>`;
+ const rows=[['Peak load',num(A.peak)+' kW',num(B.peak)+' kW'],['Minutes over the limit',A.overMin,0],['Vehicles full by '+fmtT(p.dp),`${A.done} of ${A.all}`,`${B.done} of ${B.all}`],['Energy delivered per night',num(A.energy)+' kWh',num(B.energy)+' kWh'],['Monthly revenue',inr(A.energy*30*p.pr),inr(B.energy*30*p.pr)],['Extra sanctioned load needed',A.peak>L.cap?num(Math.ceil(A.peak-L.cap))+' kW':'none','none']];
+ $('fcmp').innerHTML='<thead><tr><th></th><th class="n">Uncontrolled</th><th class="n">S&amp;G smart</th></tr></thead><tbody>'+rows.map(r=>`<tr><td>${r[0]}</td><td class="n">${r[1]}</td><td class="n">${r[2]}</td></tr>`).join('')+'</tbody>';
+ $('fcmpnote').textContent='Both earn the same per kWh. The saving from S&G is the load upgrade it avoids; its rupee cost depends on the DISCOM’s charges, so it is shown in kW, not invented in rupees.'}
+
+/* ================= FORECAST ================= */
+function needExtra(p,n){let lo=0,hi=1000;if(sim(p,n,true,false,null,S.emg).done===n+p.ns)return 0;if(sim({...p,lim:p.lim+hi},n,true,false,null,S.emg).done<n+p.ns)return null;
+ for(let k=0;k<12;k++){const mid=(lo+hi)/2;if(sim({...p,lim:p.lim+mid},n,true,false,null,S.emg).done===n+p.ns)hi=mid;else lo=mid}return Math.ceil(hi)}
+function renderForecast(){const{p,fA,fB}=L,g=S.fg/100;$('fgo').textContent=S.fg+'%';fill($('fg'));
+ const yrs=[0,1,2,3,4,5].map(y=>{const n=Math.min(400,Math.round(p.nc*Math.pow(1+g,y)));const r=sim(p,n,true,false,null,S.emg),a=sim(p,n,false,false,null,S.emg);return{y,n,kwh:r.need,full:r.done,all:r.all,peakA:a.peak,ok:n<=fB}});L.yrs=yrs;
+ const Y=yrs[S.fy];document.querySelectorAll('#fy .btn').forEach(b=>b.classList.toggle('on',+b.dataset.y===S.fy));
+ $('fsel').innerHTML=`<div class="kpi"><div class="k">In ${S.fy} year${S.fy>1?'s':''}</div><div class="num">${Y.n} e-cars</div><div class="s">${num(Y.kwh)} kWh a night · needs about ${num(Y.kwh/7.5)} kW for 7.5 night hours</div></div>
+  <div class="kpi" style="margin-top:8px"><div class="k">Status with today’s supply</div><div class="num ${Y.ok?'c-ok':'c-amber'}" style="font-size:20px">${Y.ok?'Fits with S&G':'Upgrade needed'}</div><div class="s">${Y.full} of ${Y.all} full by ${fmtT(p.dp)} · peak without control ${num(Y.peakA)} kW</div></div>`;
+ drawForecast(yrs,fA,fB);
+ $('what').innerHTML=[10,50,100].map(n=>{const r=sim(p,n,true,false,null,S.emg),a=sim(p,n,false,false,null,S.emg),ex=r.done<r.all?needExtra(p,n):0;
+  return`<div class="kpi"><div class="k">${n} e-cars${p.ns?` + ${p.ns} scooters`:''}</div><div class="num ${r.done===r.all?'c-ok':'c-amber'}">${r.done} of ${r.all} full</div><div class="s">With S&amp;G by ${fmtT(p.dp)}. Without control the peak would be ${num(a.peak)} kW (limit ${num(L.cap)} kW). ${r.done===r.all?'No upgrade needed.':ex===null?'Needs a much larger supply.':`Needs about ${num(ex,0)} kW more sanctioned load.`}</div></div>`}).join('')}
+function drawForecast(yrs,fA,fB){const svg=$('fsvg'),W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;const m={l:40,r:14,t:18,b:28},iw=W-m.l-m.r,ih=H-m.t-m.b;
+ const ymax=Math.max(fB,...yrs.map(z=>z.n),5)*1.15,y=v=>m.t+ih-v/ymax*ih,bw=iw/yrs.length;let s='';
+ const st=ymax>200?50:ymax>80?20:ymax>30?10:5;for(let v=0;v<=ymax;v+=st)s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(130,160,255,.1)"/><text x="${m.l-6}" y="${y(v)+4}" text-anchor="end">${v}</text>`;
+ yrs.forEach((z,i)=>{const x=m.l+i*bw+bw*.2,w=bw*.6;s+=`<rect x="${x}" y="${y(z.n)}" width="${w}" height="${y(0)-y(z.n)}" rx="5" fill="${z.ok?'#3d7bff':'#fbbf24'}" opacity="${z.y===S.fy?1:.6}"/><text x="${x+w/2}" y="${y(z.n)-6}" text-anchor="middle" style="fill:#e9eefb;font-weight:600">${z.n}</text><text x="${x+w/2}" y="${H-8}" text-anchor="middle">${z.y===0?'Today':'Year '+z.y}</text>`});
+ s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(fB)}" y2="${y(fB)}" stroke="#22d3ee" stroke-width="2" stroke-dasharray="6 4"/><text x="${m.l+6}" y="${y(fB)-6}" style="fill:#22d3ee">${fB} fit with S&amp;G</text>`;
+ s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(fA)}" y2="${y(fA)}" stroke="#fb4d6d" stroke-width="2" stroke-dasharray="6 4"/><text x="${W-m.r}" y="${y(fA)+16}" text-anchor="end" style="fill:#fb4d6d">${fA} without control</text>`;
+ svg.innerHTML=s}
+$('fg').addEventListener('input',e=>{S.fg=+e.target.value;$('fgo').textContent=S.fg+'%';fill(e.target);clearTimeout(tm);tm=setTimeout(()=>{renderForecast();renderInsights()},120)});
+$('fy').addEventListener('click',e=>{const b=e.target.closest('[data-y]');if(!b)return;S.fy=+b.dataset.y;renderForecast()});
+
+/* ================= SCENARIO COMPARISON ================= */
+$('cmpbtn').addEventListener('click',()=>{const b=$('cmpbtn');b.disabled=true;b.textContent='Running…';const rows=[];let i=0;
+ const step=()=>{const sc=SCEN[i],p=sc.p,A=sim(p,p.nc,false,false,null,sc.emg),B=sim(p,p.nc,true,false,null,sc.emg);rows.push([sc.name,p.nc+(p.ns?` + ${p.ns}`:''),num(A.peak)+' kW',A.overMin+' min',num(B.peak)+' kW',`${B.done} of ${B.all}`,fits(p,false,sc.emg),fits(p,true,sc.emg)]);
+  $('cmpt').innerHTML='<thead><tr><th>Scenario</th><th class="n">EVs (cars + scooters)</th><th class="n">Peak, no control</th><th class="n">Over limit</th><th class="n">Peak, S&amp;G</th><th class="n">Full, S&amp;G</th><th class="n">Cars fit: none / S&amp;G</th></tr></thead><tbody>'+rows.map(r=>`<tr><td>${r[0]}</td><td class="n">${r[1]}</td><td class="n">${r[2]}</td><td class="n">${r[3]}</td><td class="n">${r[4]}</td><td class="n">${r[5]}</td><td class="n">${r[6]} / <b>${r[7]}</b></td></tr>`).join('')+'</tbody>';
+  i++;if(i<SCEN.length)setTimeout(step,0);else{b.disabled=false;b.textContent='Run again';toast('All 6 scenarios compared.')}};setTimeout(step,0)});
+
+/* ================= RWA REPORT ================= */
+function repData(){const{p,A,B,fA,fB,cap}=L,F=L.fin;const sc=S.scen>=0?SCEN[S.scen].name:'Custom society';
+ return{date:new Date().toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'}),scenario:sc,
+  config:[['Scenario',sc],['Sanctioned load',num(p.lim)+' kW'],['Building load, 6–11 PM peak',num(p.pk)+' kW'],['Building load, late night',num(p.nt)+' kW'],['Safety margin',num(p.mg)+' kW'+(S.emg?' + emergency cut of '+num(0.2*p.lim)+' kW':'')],['Charging limit used',num(cap)+' kW'],['E-cars / chargers',`${p.nc} on ${p.cp} kW chargers, ${num(p.ck)} km a day`],['E-scooters',`${p.ns} on 0.8 kW chargers, ${num(p.sk)} km a day`],['Plug-in window',`6 PM to ${fmtT(p.ae)}, unplug at ${fmtT(p.dp)}`],['Smart rule',p.md==='low'?'Lowest charge first':'First come first']],
+  results:[['Peak load',num(A.peak)+' kW',num(B.peak)+' kW'],['Minutes over the limit',A.overMin+'',`0`],['Vehicles full by '+fmtT(p.dp),`${A.done} of ${A.all}`,`${B.done} of ${B.all}`],['E-cars that fit',fA+'',fB+''],['Extra sanctioned load needed',A.peak>cap?num(Math.ceil(A.peak-cap))+' kW':'none','none']],
+  money:[['Energy charged per night',num(B.energy)+' kWh'],['Energy per month (30 nights)',num(F.mo,0)+' kWh'],['Residents pay (₹'+num(p.pr,2)+'/kWh)',inr(F.rev)],['Electricity cost (₹'+num(p.tf,2)+'/kWh)',inr(F.cost)],['Monthly margin',inr(F.mar)],['Annual margin',inr(F.mar*12)],['Average e-car bill per month',inr(p.ck*p.ce*30*p.pr)]],
+  future:L.yrs.filter(z=>[0,1,3,5].includes(z.y)).map(z=>[z.y===0?'Today':'Year '+z.y,z.n+'',num(z.kwh)+' kWh',`${z.full} of ${z.all}`,z.ok?'Fits with S&G':'Upgrade needed']),growth:S.fg,
+  recs:L.ins.map(i=>i[1]+': '+i[2])}}
+function repHTML(R){const tb=(h,rows)=>`<div class="scroll"><table>${h?'<thead><tr>'+h.map((c,i)=>`<th${i?' class="n"':''}>${c}</th>`).join('')+'</tr></thead>':''}<tbody>${rows.map(r=>'<tr>'+r.map((c,i)=>`<td${i?' class="n"':''}>${esc(c)}</td>`).join('')+'</tr>').join('')}</tbody></table></div>`;
+ return`<p style="margin:0;color:#374151">Prepared for the Resident Welfare Association from the S&amp;G EV Load Simulator. Scenario: <b>${esc(R.scenario)}</b>.</p>
+ <h4>Society configuration</h4>${tb(null,R.config)}<h4>Peak load comparison</h4>${tb(['','Uncontrolled','S&G smart'],R.results)}<h4>Financial projection</h4>${tb(null,R.money)}<h4>Five-year outlook (${R.growth}% e-car growth a year)</h4>${tb(['','E-cars','Energy a night','Full by morning','Status'],R.future)}
+ <h4>Recommendations</h4><ul>${R.recs.map(r=>`<li>${esc(r)}</li>`).join('')}</ul><p style="font-size:13px;color:#6b7280;margin-top:16px">Simulation results from example or entered values, not measurements. S&amp;G Labs, JSS Academy of Technical Education, Noida. This tool does not control any real electrical equipment.</p>`}
+function repText(R){const L2=r=>r.join(' | ');return['S&G Labs - RWA Energy Report','Date: '+R.date,'Scenario: '+R.scenario,'','SOCIETY CONFIGURATION',...R.config.map(L2),'','PEAK LOAD (uncontrolled | S&G)',...R.results.map(L2),'','FINANCIALS',...R.money.map(L2),'',`FIVE-YEAR OUTLOOK (${R.growth}% growth)`,...R.future.map(L2),'','RECOMMENDATIONS',...R.recs.map(r=>'- '+r),'','Simulation only; not a live control system.'].join('\n')}
+function renderRepSum(){const{p,A,B,fA,fB}=L;$('repsum').innerHTML=[['info','Society',`${num(p.lim)} kW sanctioned load, ${p.nc} e-cars${p.ns?` and ${p.ns} e-scooters`:''}`],['ok','Result',`Peak ${num(A.peak)} → ${num(B.peak)} kW; ${fB} e-cars fit with S&amp;G vs ${fA}`],['info','Money',`${inr(L.fin.mar)} margin a month`]].map(([k,t,x])=>`<li class="i-${k}"><span class="ic">${k==='ok'?'✓':'i'}</span><div><b>${t}</b><span class="note" style="color:#c4cee8">${x}</span></div></li>`).join('')}
+let LAST_REP=null;
+$('repbtn').addEventListener('click',()=>{LAST_REP=repData();$('rdate').textContent=LAST_REP.date;$('rbody').innerHTML=repHTML(LAST_REP);$('rmsg').textContent='';$('modal').classList.add('open');$('rpdf').focus()});
+$('rclose').addEventListener('click',()=>{$('modal').classList.remove('open');$('repbtn').focus()});
+$('modal').addEventListener('click',e=>{if(e.target.id==='modal')$('rclose').click()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('modal').classList.contains('open'))$('rclose').click()});
+$('rcopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(repText(LAST_REP));$('rmsg').textContent='Copied.'}catch(e){$('rmsg').textContent='Copy blocked here: select the text and copy it.'}});
+const pdfTxt=s=>String(s).replace(/₹/g,'Rs. ').replace(/→/g,'->').replace(/−/g,'-').replace(/×/g,'x').replace(/[^\x20-\x7E -ÿ–—‘’“”•…]/g,'');
+async function makePDF(R,PL){const{PDFDocument,StandardFonts,rgb}=PL;const doc=await PDFDocument.create();doc.setTitle('S&G RWA Energy Report');doc.setAuthor('S&G Labs');
+ const f=await doc.embedFont(StandardFonts.Helvetica),fb=await doc.embedFont(StandardFonts.HelveticaBold);const W=595.28,H=841.89,M=48;let pg,y,pn=0;
+ const navy=rgb(0.043,0.078,0.188),blue=rgb(0.24,0.48,1),grey=rgb(0.42,0.45,0.5),ink=rgb(0.07,0.09,0.15),line=rgb(0.88,0.9,0.93);
+ const foot=()=>{pg.drawLine({start:{x:M,y:40},end:{x:W-M,y:40},thickness:0.5,color:line});pg.drawText(pdfTxt('S&G Labs · EV Load Simulator · Simulation only, not a live control system'),{x:M,y:28,size:8,font:f,color:grey});pg.drawText('Page '+pn,{x:W-M-40,y:28,size:8,font:f,color:grey})};
+ const newPage=()=>{if(pg)foot();pg=doc.addPage([W,H]);pn++;y=H-M};
+ const wrap=(t,sz,font,mw)=>{const words=pdfTxt(t).split(' ');const out=[];let ln='';for(const w of words){const tr=ln?ln+' '+w:w;if(font.widthOfTextAtSize(tr,sz)>mw&&ln){out.push(ln);ln=w}else ln=tr}if(ln)out.push(ln);return out};
+ const need=h=>{if(y-h<60)newPage()};
+ const para=(t,sz=10,font=f,col=ink,gap=4)=>{for(const l of wrap(t,sz,font,W-2*M)){need(sz+gap);pg.drawText(l,{x:M,y:y-sz,size:sz,font,color:col});y-=sz+gap}};
+ const head=t=>{need(34);y-=10;pg.drawText(pdfTxt(t),{x:M,y:y-13,size:13,font:fb,color:navy});y-=20;pg.drawLine({start:{x:M,y},end:{x:W-M,y},thickness:1,color:blue});y-=8};
+ const table=(rows,widths,hdr)=>{const all=hdr?[hdr,...rows]:rows;all.forEach((r,ri)=>{const isH=hdr&&ri===0;const cells=r.map((c,i)=>wrap(c,9,isH||i===0?fb:f,widths[i]-8));const h=Math.max(...cells.map(c=>c.length))*12+6;need(h);
+  if(isH)pg.drawRectangle({x:M,y:y-h,width:widths.reduce((a,b)=>a+b,0),height:h,color:rgb(0.9,0.93,0.99)});let x=M;cells.forEach((c,i)=>{c.forEach((l,k)=>pg.drawText(l,{x:x+4,y:y-12-k*12,size:9,font:isH||i===0?fb:f,color:ink}));x+=widths[i]});y-=h;pg.drawLine({start:{x:M,y},end:{x:M+widths.reduce((a,b)=>a+b,0),y},thickness:0.5,color:line})});y-=6};
+ newPage();pg.drawRectangle({x:0,y:H-110,width:W,height:110,color:navy});pg.drawRectangle({x:M,y:H-78,width:34,height:34,color:blue});pg.drawText('S&G',{x:M+5,y:H-66,size:11,font:fb,color:rgb(1,1,1)});
+ pg.drawText('RWA Energy Report',{x:M+48,y:H-60,size:22,font:fb,color:rgb(1,1,1)});pg.drawText(pdfTxt('S&G Labs · EV Load Simulator · '+R.date),{x:M+48,y:H-78,size:10,font:f,color:rgb(0.75,0.8,0.95)});y=H-130;
+ para('Prepared for the Resident Welfare Association from the S&G EV Load Simulator. Scenario: '+R.scenario+'.',10,f,grey);
+ const tw=W-2*M;head('1. Society configuration');table(R.config,[tw*0.4,tw*0.6]);
+ head('2. Peak load comparison');table(R.results,[tw*0.4,tw*0.3,tw*0.3],['','Uncontrolled','S&G smart']);
+ head('3. Financial projection');table(R.money,[tw*0.6,tw*0.4]);
+ head('4. Five-year outlook ('+R.growth+'% e-car growth a year)');table(R.future,[tw*0.16,tw*0.14,tw*0.22,tw*0.22,tw*0.26],['','E-cars','Energy a night','Full by morning','Status']);
+ head('5. Recommendations');R.recs.forEach(r=>para('•  '+r,9.5,f,ink,3));
+ y-=6;para('These are simulation results from example or entered values, not measurements. A real installation needs a licensed electrical contractor, certified chargers and the required society and DISCOM approvals. S&G Labs, Dept. of EEE, JSS Academy of Technical Education, Noida.',8.5,f,grey,3);
+ foot();return await doc.save()}
+$('rpdf').addEventListener('click',async()=>{const b=$('rpdf');if(!window.PDFLib){$('rmsg').textContent='The PDF tool could not load. Use Copy text instead.';return}
+ b.disabled=true;$('rmsg').textContent='Creating PDF…';
+ try{const bytes=await makePDF(LAST_REP,window.PDFLib);const name='SG_RWA_Energy_Report.pdf';let d=null;
+  try{d=window.claude&&window.claude.use?await window.claude.use('downloads'):null}catch(e){d=null}
+  if(d){try{await d.save({filename:name,data:bytes});$('rmsg').textContent='PDF saved.'}catch(e){$('rmsg').textContent=e&&e.code==='declined'?'Download cancelled.':'This view cannot save files. Use Copy text instead.'}}
+  else{const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);$('rmsg').textContent='PDF downloaded.'}}
+ catch(e){$('rmsg').textContent='Could not create the PDF: '+(e&&e.message||e)}
+ b.disabled=false});
+window.__sg={makePDF,repData,sim,fits,S};
+
+/* ================= PLAYBACK + EVENTS ================= */
+let raf=0;function play(){if(S.playing){stop();return}if(ti_end())S.ti=0;S.playing=true;$('picon').innerHTML='<path d="M5 3h4v14H5zM11 3h4v14h-4z" fill="currentColor"/>';$('pbtn').setAttribute('aria-label','Pause');
+ let prev=0;const fr=ts=>{if(!S.playing)return;if(ts-prev>75){prev=ts;S.ti++;if(ti_end()){S.ti=L.A.T.length-1;renderTime();stop();return}renderTime()}raf=requestAnimationFrame(fr)};raf=requestAnimationFrame(fr)}
+function ti_end(){return S.ti>=L.A.T.length-1}
+function stop(){S.playing=false;cancelAnimationFrame(raf);$('picon').innerHTML='<path d="M5 3l12 7-12 7z" fill="currentColor"/>';$('pbtn').setAttribute('aria-label','Play the night')}
+$('pbtn').addEventListener('click',play);
+$('tsl').addEventListener('input',e=>{stop();S.ti=+e.target.value;renderTime()});
+$('fields').addEventListener('input',e=>{const f=FIELDS.find(q=>q.id===e.target.dataset.f);if(!f)return;S.p[f.id]=parseFloat(e.target.value);$('o-'+f.id).textContent=outv(f);fill(e.target);changed(true)});
+$('fields').addEventListener('click',e=>{const b=e.target.closest('button[data-f]');if(!b)return;S.p[b.dataset.f]=parseFloat(b.dataset.val);renderFields();changed(true)});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;S.tab=b.dataset.t;renderFields()});
+$('chips').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;const sc=SCEN[+b.dataset.s];S.scen=+b.dataset.s;S.p={...sc.p};S.emg=sc.emg;S.evt=newEvt();S.sel=null;renderChips();renderFields();syncSwitches();save();compute();toast(`Scenario: ${sc.name}`)});
+$('reset').addEventListener('click',()=>{S.scen=0;S.p={...SCEN[0].p};S.emg=false;S.evt=newEvt();S.sel=null;S.view='smart';S.range='all';S.ti=36;document.querySelectorAll('[data-r]').forEach(b=>b.classList.toggle('on',b.dataset.r==='all'));renderChips();renderFields();syncSwitches();save();compute();toast('Reset to the normal society.')});
+document.querySelectorAll('[data-v]').forEach(b=>b.addEventListener('click',()=>{S.view=b.dataset.v;syncSwitches();renderStatic();renderTime()}));
+document.querySelectorAll('[data-r]').forEach(b=>b.addEventListener('click',()=>{S.range=b.dataset.r;document.querySelectorAll('[data-r]').forEach(x=>x.classList.toggle('on',x===b));drawChart()}));
+$('swSmart').addEventListener('change',e=>{S.view=e.target.checked?'smart':'none';syncSwitches();renderStatic();renderTime();toast(e.target.checked?'S&G smart charging on.':'Smart charging off: every vehicle draws full power.')});
+$('swEmg').addEventListener('change',e=>{S.emg=e.target.checked;S.scen=-1;renderChips();save();compute();toast(S.emg?`Emergency protection on: limit cut by ${num(0.2*S.p.lim)} kW. Chargers slow down to protect the supply.`:'Emergency protection off.')});
+$('swLow').addEventListener('change',e=>{S.p.md=e.target.checked?'low':'fifo';changed(false);toast(e.target.checked?'Lowest charge first.':'First come first.')});
+const fig=$('fig');const scrub=e=>{if(!L)return;const rc=fig.getBoundingClientRect(),[h0,h1]=RANGES[S.range](),fx=(e.clientX-rc.left-42)/(rc.width-56),h=h0+fx*(h1-h0);S.ti=Math.max(0,Math.min(L.A.T.length-1,Math.floor((h-START)/DT)));renderTime()};
+fig.addEventListener('pointerdown',e=>{stop();fig.setPointerCapture(e.pointerId);scrub(e)});fig.addEventListener('pointermove',e=>{if(e.buttons)scrub(e)});
+document.addEventListener('keydown',e=>{if(e.target.matches('input,button,textarea,select,a')||$('modal').classList.contains('open'))return;if(e.key==='ArrowRight'||e.key==='ArrowLeft'){stop();S.ti=Math.max(0,Math.min(L.A.T.length-1,S.ti+(e.key==='ArrowRight'?1:-1)));renderTime()}});
+const ro=new ResizeObserver(()=>{drawChart();if(L&&L.yrs)drawForecast(L.yrs,L.fA,L.fB)});ro.observe(fig);ro.observe($('fsvg'));
+/* nav highlight + back to top */
+const secs=['overview','simulator','analytics','intelligence','financials','forecast','report','chargers'].map(id=>$(id));
+const io=new IntersectionObserver(es=>{es.forEach(en=>{if(en.isIntersecting){document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('act',a.getAttribute('href')==='#'+en.target.id))}})},{rootMargin:'-40% 0px -55% 0px'});secs.forEach(s=>s&&io.observe(s));
+addEventListener('scroll',()=>{$('totop').style.display=scrollY>900?'inline-flex':'none'},{passive:true});$('totop').addEventListener('click',()=>scrollTo({top:0,behavior:RM?'auto':'smooth'}));
+
+/* ================= MAP + SURVEY (preserved) ================= */
+const mapURL=q=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q);
+const area=(v)=>v?(/^\d+$/.test(v)?'Sector '+v+', ':v+', '):'';
+function mupd(){const q='EV charging station near '+area($('msec').value.trim())+$('mcity').value;$('mgo').href=mapURL(q);$('mtxt').textContent='Searching for: '+q}
+$('mcity').addEventListener('change',mupd);$('msec').addEventListener('input',mupd);
+$('mqk').innerHTML=[['Sector 12, Noida','12','Noida'],['Sector 62, Noida','62','Noida'],['Sector 18, Noida','18','Noida'],['Indirapuram, Ghaziabad','Indirapuram','Ghaziabad'],['Greater Noida West','','Greater Noida West'],['Delhi','','Delhi']].map(([t,s2,c])=>`<a href="${mapURL('EV charging station near '+area(s2)+c)}" target="_blank" rel="noopener">${t} ↗</a>`).join('');mupd();
+const SURV=[['Slower charging at peak times is acceptable',[[9,'#34d399','Yes'],[5,'#4b5878','Maybe'],[1,'#fb4d6d','No']],15],['Would pay ₹7.50 per unit',[[8,'#34d399','Yes'],[5,'#4b5878','Maybe'],[2,'#fb4d6d','No']],15],['No charge point near their parking',[[12,'#3d7bff','Yes']],15],['Would charge overnight (both rounds)',[[23,'#3d7bff','Yes']],34]];
+$('bars').innerHTML=SURV.map(([t,parts,n])=>`<div class="b"><span>${t}</span><span class="n">${parts[0][0]} of ${n}</span><div class="track">${parts.map(([v,c,l])=>`<span title="${l}: ${v}" style="width:${v/n*100}%;background:${c}"></span>`).join('')}</div></div>${parts.length>1?`<div class="note">${parts.map(([v,,l])=>l+' '+v).join(' · ')}</div>`:''}`).join('')+'<p class="note" style="margin-bottom:0">Round-2 questions: 15 forms. Overnight: 34 forms.</p>';
+
+/* ================= BOOT ================= */
+renderChips();renderFields();syncSwitches();compute();
+}
+</script>
+
+<script>
+/* ---- Get started: early-stage service requests ----
+   Fill in the team's contact details here. whatsapp: country code + number, digits only (e.g. "919876543210").
+   While these are empty, WhatsApp lets the visitor pick the contact and email opens with no address filled in. */
+const SG_CONTACT={whatsapp:"",email:""};
+(function(){
+ const $=id=>document.getElementById(id);
+ const SV={demo:'Free demo',assess:'EV-readiness assessment (about ₹3,500 one-time)',managed:'Managed smart charging – early-access list'};
+ const val=n=>{const r=document.querySelector(`input[name="${n}"]:checked`);return r?r.value:''};
+ const t=id=>$(id).value.trim();
+ function text(){
+  const L=['S&G Labs – service request','','Service: '+SV[val('svc')],'I am a: '+val('role'),'Name: '+(t('rname')||'—'),'Society: '+(t('rsoc')||'—'),'Area: '+[t('rsec'),$('rcity').value].filter(Boolean).join(', ')];
+  if(t('rflats'))L.push('Flats: '+t('rflats'));
+  if(t('revs'))L.push('EVs now: '+t('revs'));
+  L.push('Phone / WhatsApp: '+(t('rphone')||'—'));
+  if(t('remail'))L.push('Email: '+t('remail'));
+  if(t('rmsg'))L.push('','Message: '+t('rmsg'));
+  const g=window.__sg;
+  if($('rsim').checked&&g&&g.S&&g.S.p){const p=g.S.p;L.push('','Simulator settings: sanctioned load '+p.lim+' kW, evening peak '+p.pk+' kW, '+p.nc+' e-cars, '+p.ns+' e-scooters.')}
+  return L.join('\n');
+ }
+ function render(){$('rprev').textContent=text()}
+ function check(){
+  const bad=[];
+  [['rname','your name'],['rsoc','society name'],['rsec','sector or area']].forEach(([id,l])=>{const b=!t(id);$(id).setAttribute('aria-invalid',b);if(b)bad.push(l)});
+  const ph=t('rphone').replace(/[\s\-()+]/g,''),pb=!/^\d{10,13}$/.test(ph);$('rphone').setAttribute('aria-invalid',pb);if(pb)bad.push('a valid phone number');
+  const em=t('remail'),eb=!!em&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em);$('remail').setAttribute('aria-invalid',eb);if(eb)bad.push('a valid email (or leave it empty)');
+  if(!$('rok').checked)bad.push('your agreement to be contacted');
+  $('rerr').textContent=bad.length?'Please add '+bad.join(', ')+'.':'';
+  if(bad.length){const f=document.querySelector('.req [aria-invalid=true]')||$('rok');f.focus()}
+  return !bad.length;
+ }
+ const note=m=>{const d=document.getElementById('toasts');if(!d)return;const x=document.createElement('div');x.className='toast';x.textContent=m;d.appendChild(x);setTimeout(()=>x.remove(),3600)};
+ $('reqf').addEventListener('input',render);$('reqf').addEventListener('change',render);
+ $('rwa').addEventListener('click',()=>{if(!check())return;const n=SG_CONTACT.whatsapp.replace(/\D/g,'');window.open('https://wa.me/'+n+'?text='+encodeURIComponent(text()),'_blank','noopener');note('Opening WhatsApp with your request.')});
+ $('rmail').addEventListener('click',()=>{if(!check())return;location.href='mailto:'+encodeURIComponent(SG_CONTACT.email).replace('%40','@')+'?subject='+encodeURIComponent('S&G Labs request – '+SV[val('svc')].split(' (')[0]+' – '+t('rsoc'))+'&body='+encodeURIComponent(text());note('Opening your email app.')});
+ $('rcp').addEventListener('click',async()=>{if(!check())return;try{await navigator.clipboard.writeText(text());note('Request copied. Paste it into WhatsApp, SMS or email.')}catch(e){const r=document.createRange();r.selectNodeContents($('rprev'));const s=getSelection();s.removeAllRanges();s.addRange(r);note('Select-all done: press Ctrl+C to copy.')}});
+ document.querySelectorAll('[data-pick]').forEach(b=>b.addEventListener('click',()=>{const v=b.dataset.pick;const r=document.querySelector(`input[name="svc"][value="${v}"]`);r.checked=true;if(v==='assess')document.querySelector('input[name="role"][value="RWA or committee member"]').checked=true;mark();render();$('reqf').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});setTimeout(()=>$('rname').focus({preventScroll:true}),400)}));
+ function mark(){const v=val('svc');document.querySelectorAll('[data-svc]').forEach(c=>c.classList.toggle('pick',c.dataset.svc===v))}
+ document.querySelectorAll('input[name="svc"]').forEach(r=>r.addEventListener('change',mark));
+ mark();render();
+})();
+</script>
+</body>
+</html>
